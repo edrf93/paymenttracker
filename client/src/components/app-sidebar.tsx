@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LayoutDashboard, Users, Settings, LogOut } from "lucide-react";
-import monetixLogo from "@assets/monetix-logo.png";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import monetixLogo from "@assets/3-transparent_1769886310828.png";
 
 const menuItems = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -25,6 +26,16 @@ const menuItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/logout");
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      window.location.href = "/";
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   return (
     <Sidebar>
@@ -69,9 +80,9 @@ export function AppSidebar() {
               {user?.email}
             </div>
           </div>
-          <a href="/api/logout" className="text-muted-foreground hover:text-foreground" data-testid="button-sidebar-logout">
+          <button onClick={handleLogout} className="text-muted-foreground hover:text-foreground" data-testid="button-sidebar-logout">
             <LogOut className="h-4 w-4" />
-          </a>
+          </button>
         </div>
       </SidebarFooter>
     </Sidebar>

@@ -3,10 +3,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LogOut } from "lucide-react";
-import monetixLogo from "@assets/monetix-logo.png";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import monetixLogo from "@assets/3-transparent_1769886310828.png";
 
 export default function SettingsPage() {
   const { user } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/logout");
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      window.location.href = "/";
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -45,11 +56,9 @@ export default function SettingsPage() {
           <CardTitle>Account Actions</CardTitle>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" asChild data-testid="button-logout">
-            <a href="/api/logout">
-              <LogOut className="h-4 w-4 mr-2" />
-              Sign Out
-            </a>
+          <Button variant="outline" onClick={handleLogout} data-testid="button-logout">
+            <LogOut className="h-4 w-4 mr-2" />
+            Log Out
           </Button>
         </CardContent>
       </Card>
