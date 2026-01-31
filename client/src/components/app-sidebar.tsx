@@ -13,7 +13,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LayoutDashboard, Users, Settings, LogOut, DollarSign } from "lucide-react";
+import { LayoutDashboard, Users, Settings, LogOut } from "lucide-react";
+import monetixLogo from "@assets/monetix-logo.png";
 
 const menuItems = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -29,8 +30,8 @@ export function AppSidebar() {
     <Sidebar>
       <SidebarHeader className="border-b p-4">
         <div className="flex items-center gap-2">
-          <DollarSign className="h-6 w-6 text-primary" />
-          <span className="font-semibold">PaymentTracker</span>
+          <img src={monetixLogo} alt="Monetix" className="h-8 w-8" />
+          <span className="font-semibold">Monetix Payment Tracker</span>
         </div>
       </SidebarHeader>
       <SidebarContent>

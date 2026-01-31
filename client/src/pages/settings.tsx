@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LogOut } from "lucide-react";
+import monetixLogo from "@assets/monetix-logo.png";
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -50,6 +51,21 @@ export default function SettingsPage() {
               Sign Out
             </a>
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>About</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <img src={monetixLogo} alt="Monetix" className="h-10 w-10" />
+            <div>
+              <div className="font-medium">Monetix Payment Tracker</div>
+              <div className="text-sm text-muted-foreground">Internal payment management system</div>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
