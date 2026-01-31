@@ -50,6 +50,14 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/clients/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
   },
   revenues: {
     list: {
@@ -86,6 +94,27 @@ export const api = {
       path: '/api/revenues/:id',
       responses: {
         204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  invoices: {
+    upload: {
+      method: 'POST' as const,
+      path: '/api/revenues/:id/invoice',
+      responses: {
+        200: z.object({
+          fileName: z.string(),
+          filePath: z.string(),
+        }),
+        400: errorSchemas.validation,
+      },
+    },
+    download: {
+      method: 'GET' as const,
+      path: '/api/revenues/:id/invoice/download',
+      responses: {
+        200: z.any(),
         404: errorSchemas.notFound,
       },
     },

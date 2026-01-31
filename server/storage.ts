@@ -7,8 +7,10 @@ export interface IStorage {
   getClient(id: number): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: number): Promise<void>;
   
   getRevenues(clientId?: number): Promise<Revenue[]>;
+  getRevenue(id: number): Promise<Revenue | undefined>;
   createRevenue(revenue: InsertRevenue): Promise<Revenue>;
   updateRevenue(id: number, revenue: Partial<InsertRevenue>): Promise<Revenue>;
   deleteRevenue(id: number): Promise<void>;
@@ -34,11 +36,21 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async deleteClient(id: number): Promise<void> {
+    await db.delete(revenues).where(eq(revenues.clientId, id));
+    await db.delete(clients).where(eq(clients.id, id));
+  }
+
   async getRevenues(clientId?: number): Promise<Revenue[]> {
     if (clientId) {
       return await db.select().from(revenues).where(eq(revenues.clientId, clientId)).orderBy(desc(revenues.month));
     }
     return await db.select().from(revenues).orderBy(desc(revenues.month));
+  }
+
+  async getRevenue(id: number): Promise<Revenue | undefined> {
+    const [revenue] = await db.select().from(revenues).where(eq(revenues.id, id));
+    return revenue;
   }
 
   async createRevenue(insertRevenue: InsertRevenue): Promise<Revenue> {

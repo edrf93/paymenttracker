@@ -3,11 +3,23 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
+export * from "./models/auth";
+
 export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
+  networkName: text("network_name"),
   companyName: text("company_name").notNull(),
-  email: text("email"),
-  bankDetails: text("bank_details"),
+  companyAddress: text("company_address"),
+  taxNo: text("tax_no"),
+  networkStatus: text("network_status").default("active"),
+  legalCompanyName: text("legal_company_name"),
+  nameOnBankAccount: text("name_on_bank_account"),
+  bankName: text("bank_name"),
+  swiftCode: text("swift_code"),
+  ibanAccountNo: text("iban_account_no"),
+  contactEmail: text("contact_email"),
+  currency: text("currency").default("USD"),
+  paymentTermDays: integer("payment_term_days").default(30),
   minimumThreshold: decimal("minimum_threshold", { precision: 10, scale: 2 }).default("100.00").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -16,10 +28,13 @@ export const clients = pgTable("clients", {
 export const revenues = pgTable("revenues", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id").notNull(),
-  month: text("month").notNull(), // Format: "YYYY-MM"
+  month: text("month").notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   invoiceReceived: boolean("invoice_received").default(false).notNull(),
+  invoiceFileName: text("invoice_file_name"),
+  invoiceFilePath: text("invoice_file_path"),
   isPaid: boolean("is_paid").default(false).notNull(),
+  paidDate: timestamp("paid_date"),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
