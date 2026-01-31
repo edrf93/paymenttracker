@@ -13,12 +13,17 @@ declare module "express-session" {
 }
 
 export function setupAuth(app: Express) {
-  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
+  if (!process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET environment variable is required");
+  }
+  
+  const sessionTtlSeconds = 7 * 24 * 60 * 60; // 1 week in seconds for pg store
+  const sessionTtlMs = sessionTtlSeconds * 1000; // 1 week in ms for cookie
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
     createTableIfMissing: false,
-    ttl: sessionTtl,
+    ttl: sessionTtlSeconds,
     tableName: "sessions",
   });
 
@@ -33,7 +38,7 @@ export function setupAuth(app: Express) {
         httpOnly: true,
         secure: isProduction,
         sameSite: "lax",
-        maxAge: sessionTtl,
+        maxAge: sessionTtlMs,
       },
     })
   );
