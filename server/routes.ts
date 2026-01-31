@@ -179,7 +179,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.put("/api/admin/users/:id", isAdmin, async (req, res) => {
     try {
       const { email, firstName, lastName } = req.body;
-      const updated = await updateUser(req.params.id, { email, firstName, lastName });
+      const userId = req.params.id as string;
+      const updated = await updateUser(userId, { email, firstName, lastName });
       res.json(updated);
     } catch (error: any) {
       if (error.code === '23505') {
@@ -195,7 +196,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (!newPassword || newPassword.length < 6) {
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
-      await resetUserPassword(req.params.id, newPassword);
+      const userId = req.params.id as string;
+      await resetUserPassword(userId, newPassword);
       res.json({ message: "Password reset successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to reset password" });
@@ -205,10 +207,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.delete("/api/admin/users/:id", isAdmin, async (req, res) => {
     try {
       const currentUser = (req as any).user;
-      if (currentUser.id === req.params.id) {
+      const userId = req.params.id as string;
+      if (currentUser.id === userId) {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
-      await deleteUser(req.params.id);
+      await deleteUser(userId);
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete user" });
