@@ -65,11 +65,39 @@ function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMe
   };
 }
 
+type PaymentFilter = 'all' | 'paid' | 'unpaid';
+type InvoiceFilter = 'all' | 'received' | 'missing';
+
+function getMonthOptions() {
+  const months = [];
+  for (let i = 1; i <= 12; i++) {
+    months.push({
+      value: String(i).padStart(2, '0'),
+      label: new Date(2024, i - 1, 1).toLocaleString('en-US', { month: 'long' })
+    });
+  }
+  return months;
+}
+
+function getYearOptions() {
+  const years = [];
+  for (let y = 2026; y <= 2036; y++) {
+    years.push(String(y));
+  }
+  return years;
+}
+
 export default function ClientDetailPage() {
   const [, params] = useRoute("/clients/:id");
   const clientId = params?.id ? parseInt(params.id) : 0;
   const [addRevenueOpen, setAddRevenueOpen] = useState(false);
+  const [editRevenueOpen, setEditRevenueOpen] = useState(false);
+  const [editingRevenue, setEditingRevenue] = useState<Revenue | null>(null);
   const [editClientOpen, setEditClientOpen] = useState(false);
+  const [filterMonth, setFilterMonth] = useState<string>("");
+  const [filterYear, setFilterYear] = useState<string>("");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
+  const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>('all');
   const fileInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({});
   const { toast } = useToast();
 
@@ -162,7 +190,66 @@ export default function ClientDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
       queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
+      setEditRevenueOpen(false);
+      setEditingRevenue(null);
+      toast({ title: "Revenue updated successfully" });
     }
+  });
+
+  const editRevenueForm = useForm<InsertRevenue>({
+    defaultValues: {
+      clientId,
+      month: "",
+      amount: "0.00",
+      invoiceReceived: false,
+      isPaid: false,
+      notes: "",
+    }
+  });
+
+  const openEditRevenue = (revenue: Revenue) => {
+    setEditingRevenue(revenue);
+    editRevenueForm.reset({
+      clientId: revenue.clientId,
+      month: revenue.month,
+      amount: revenue.amount,
+      invoiceReceived: revenue.invoiceReceived,
+      isPaid: revenue.isPaid,
+      notes: revenue.notes || "",
+    });
+    setEditRevenueOpen(true);
+  };
+
+  const handleEditRevenueSubmit = (data: InsertRevenue) => {
+    if (editingRevenue) {
+      updateRevenueMutation.mutate({ id: editingRevenue.id, data });
+    }
+  };
+
+  const clearFilters = () => {
+    setFilterMonth("");
+    setFilterYear("");
+    setPaymentFilter('all');
+    setInvoiceFilter('all');
+  };
+
+  const hasActiveFilters = filterMonth || filterYear || paymentFilter !== 'all' || invoiceFilter !== 'all';
+
+  const filteredRevenues = revenues?.filter(revenue => {
+    if (filterMonth && filterYear) {
+      const selectedMonth = `${filterYear}-${filterMonth}`;
+      if (revenue.month !== selectedMonth) return false;
+    } else if (filterYear) {
+      if (!revenue.month.startsWith(filterYear)) return false;
+    }
+    
+    if (paymentFilter === 'paid' && !revenue.isPaid) return false;
+    if (paymentFilter === 'unpaid' && revenue.isPaid) return false;
+    
+    if (invoiceFilter === 'received' && !revenue.invoiceReceived) return false;
+    if (invoiceFilter === 'missing' && revenue.invoiceReceived) return false;
+    
+    return true;
   });
 
   const deleteRevenueMutation = useMutation({
@@ -630,8 +717,122 @@ export default function ClientDetailPage() {
               </Form>
             </DialogContent>
           </Dialog>
+
+          <Dialog open={editRevenueOpen} onOpenChange={setEditRevenueOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Edit Revenue</DialogTitle>
+              </DialogHeader>
+              <Form {...editRevenueForm}>
+                <form onSubmit={editRevenueForm.handleSubmit(handleEditRevenueSubmit)} className="space-y-4">
+                  <FormField
+                    control={editRevenueForm.control}
+                    name="month"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Month</FormLabel>
+                        <FormControl>
+                          <Input type="month" {...field} data-testid="input-edit-revenue-month" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editRevenueForm.control}
+                    name="amount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Amount</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} data-testid="input-edit-revenue-amount" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editRevenueForm.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Notes</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} value={field.value || ""} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setEditRevenueOpen(false)}>Cancel</Button>
+                    <Button type="submit" disabled={updateRevenueMutation.isPending} data-testid="button-submit-edit-revenue">
+                      {updateRevenueMutation.isPending ? "Saving..." : "Save Changes"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end gap-4 pb-4 border-b">
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Month</label>
+              <div className="flex gap-2">
+                <Select value={filterMonth || "all"} onValueChange={(v) => setFilterMonth(v === "all" ? "" : v)}>
+                  <SelectTrigger className="w-32" data-testid="select-filter-revenue-month">
+                    <SelectValue placeholder="Month" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    {getMonthOptions().map(m => (
+                      <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterYear || "all"} onValueChange={(v) => setFilterYear(v === "all" ? "" : v)}>
+                  <SelectTrigger className="w-24" data-testid="select-filter-revenue-year">
+                    <SelectValue placeholder="Year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    {getYearOptions().map(y => (
+                      <SelectItem key={y} value={y}>{y}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Payment</label>
+              <Select value={paymentFilter} onValueChange={(v) => setPaymentFilter(v as PaymentFilter)}>
+                <SelectTrigger className="w-32" data-testid="select-filter-payment-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="unpaid">Unpaid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Invoice</label>
+              <Select value={invoiceFilter} onValueChange={(v) => setInvoiceFilter(v as InvoiceFilter)}>
+                <SelectTrigger className="w-32" data-testid="select-filter-invoice-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="received">Received</SelectItem>
+                  <SelectItem value="missing">Missing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-revenue-filters">
+                Clear
+              </Button>
+            )}
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -645,12 +846,12 @@ export default function ClientDetailPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {revenues?.map(revenue => {
+              {filteredRevenues?.map(revenue => {
                 const status = getRevenueStatus(revenue, client.paymentTermDays || 30, thresholdMet);
                 return (
                   <TableRow key={revenue.id} data-testid={`row-revenue-${revenue.id}`}>
                     <TableCell className="font-medium">{revenue.month}</TableCell>
-                    <TableCell className="text-right">${parseFloat(revenue.amount).toFixed(2)}</TableCell>
+                    <TableCell className="text-right">${parseFloat(revenue.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                     <TableCell>
                       {revenue.invoiceFilePath ? (
                         <Button
@@ -700,22 +901,32 @@ export default function ClientDetailPage() {
                     </TableCell>
                     <TableCell className="max-w-32 truncate">{revenue.notes || '-'}</TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => deleteRevenueMutation.mutate(revenue.id)}
-                        data-testid={`button-delete-revenue-${revenue.id}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => openEditRevenue(revenue)}
+                          data-testid={`button-edit-revenue-${revenue.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => deleteRevenueMutation.mutate(revenue.id)}
+                          data-testid={`button-delete-revenue-${revenue.id}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
               })}
-              {(!revenues || revenues.length === 0) && (
+              {(!filteredRevenues || filteredRevenues.length === 0) && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                    No revenue records yet. Add your first entry above.
+                    {hasActiveFilters ? "No revenue records match the current filters." : "No revenue records yet. Add your first entry above."}
                   </TableCell>
                 </TableRow>
               )}
