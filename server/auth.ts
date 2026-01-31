@@ -17,6 +17,9 @@ export function setupAuth(app: Express) {
     throw new Error("SESSION_SECRET environment variable is required");
   }
   
+  // Trust proxy for secure cookies behind Replit's reverse proxy
+  app.set("trust proxy", 1);
+  
   const sessionTtlSeconds = 7 * 24 * 60 * 60; // 1 week in seconds for pg store
   const sessionTtlMs = sessionTtlSeconds * 1000; // 1 week in ms for cookie
   const pgStore = connectPg(session);
@@ -27,16 +30,16 @@ export function setupAuth(app: Express) {
     tableName: "sessions",
   });
 
-  const isProduction = process.env.NODE_ENV === "production";
   app.use(
     session({
       secret: process.env.SESSION_SECRET!,
       store: sessionStore,
       resave: false,
       saveUninitialized: false,
+      proxy: true,
       cookie: {
         httpOnly: true,
-        secure: isProduction,
+        secure: "auto",
         sameSite: "lax",
         maxAge: sessionTtlMs,
       },
