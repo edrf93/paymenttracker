@@ -1,8 +1,16 @@
-# PaymentTracker
+# Monetix Payment Tracker
 
 ## Overview
 
-PaymentTracker is a full-stack web application for managing client payments for ad networks. It allows users to track monthly revenue from 100+ clients, manage payment thresholds, handle invoice uploads, and monitor payment statuses. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+Monetix Payment Tracker is an internal web application for managing client payments for ad networks. It allows users to track monthly revenue from 100+ clients, manage payment thresholds, handle invoice uploads, and monitor payment statuses. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+
+## Recent Changes (January 2026)
+
+- Updated branding to Monetix with logo from monetixads.com
+- Simplified landing page for internal use only
+- Added month/year selector to dashboard for viewing monthly payments
+- Fixed payment status logic: "Ready to Pay" requires BOTH payment term elapsed AND threshold met by eligible revenues only
+- Fixed session cookie configuration for development environment
 
 ## User Preferences
 
