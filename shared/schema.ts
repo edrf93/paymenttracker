@@ -11,6 +11,7 @@ export const clients = pgTable("clients", {
   companyName: text("company_name").notNull(),
   companyAddress: text("company_address"),
   taxNo: text("tax_no"),
+  country: text("country"),
   networkStatus: text("network_status").default("active"),
   legalCompanyName: text("legal_company_name"),
   nameOnBankAccount: text("name_on_bank_account"),

@@ -137,6 +137,7 @@ export default function ClientDetailPage() {
       companyName: "",
       networkName: "",
       companyAddress: "",
+      country: "",
       taxNo: "",
       networkStatus: "active",
       legalCompanyName: "",
@@ -299,6 +300,7 @@ export default function ClientDetailPage() {
         networkName: client.networkName || "",
         companyAddress: client.companyAddress || "",
         taxNo: client.taxNo || "",
+        country: client.country || "",
         networkStatus: client.networkStatus || "active",
         legalCompanyName: client.legalCompanyName || "",
         nameOnBankAccount: client.nameOnBankAccount || "",
@@ -411,6 +413,18 @@ export default function ClientDetailPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tax No</FormLabel>
+                      <FormControl>
+                        <Input {...field} value={field.value || ""} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={clientForm.control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Country</FormLabel>
                       <FormControl>
                         <Input {...field} value={field.value || ""} />
                       </FormControl>
@@ -602,6 +616,7 @@ export default function ClientDetailPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div><span className="text-muted-foreground">Legal Name:</span> {client.legalCompanyName || '-'}</div>
+            <div><span className="text-muted-foreground">Country:</span> {client.country || '-'}</div>
             <div><span className="text-muted-foreground">Tax No:</span> {client.taxNo || '-'}</div>
             <div><span className="text-muted-foreground">Address:</span> {client.companyAddress || '-'}</div>
             <div><span className="text-muted-foreground">Contact:</span> {client.contactEmail || '-'}</div>
