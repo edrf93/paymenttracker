@@ -30,7 +30,7 @@ export function setupAuth(app: Express) {
     tableName: "sessions",
   });
 
-  const isProduction = process.env.NODE_ENV === "production" || process.env.REPL_SLUG;
+  const isProduction = !!(process.env.NODE_ENV === "production" || process.env.REPL_SLUG);
   
   app.use(
     session({
@@ -41,8 +41,8 @@ export function setupAuth(app: Express) {
       proxy: true,
       cookie: {
         httpOnly: true,
-        sameSite: "lax",
-        secure: isProduction,
+        sameSite: "none" as const,
+        secure: true,
         maxAge: sessionTtlMs,
       },
     })
