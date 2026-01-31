@@ -34,31 +34,31 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
   const clientRevenues = revenues.filter(r => r.clientId === client.id && !r.isPaid);
   const unpaidBalance = clientRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const threshold = parseFloat(client.minimumThreshold);
-  const thresholdMet = unpaidBalance >= threshold;
   
   const monthRevenues = revenues.filter(r => r.clientId === client.id && r.month === selectedMonth);
   const monthTotal = monthRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const monthPaid = monthRevenues.filter(r => r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const monthUnpaid = monthTotal - monthPaid;
   
-  const readyToPayRevenues = clientRevenues.filter(r => {
+  const eligibleRevenues = clientRevenues.filter(r => {
     if (!r.invoiceReceived) return false;
     const createdAt = new Date(r.createdAt!);
     const daysElapsed = Math.floor((Date.now() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
     return daysElapsed >= (client.paymentTermDays || 30);
   });
-
-  const isReadyToPay = readyToPayRevenues.length > 0 && thresholdMet;
-  const readyToPayAmount = readyToPayRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+  
+  const eligibleAmount = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+  const thresholdMetByEligible = eligibleAmount >= threshold;
+  const isReadyToPay = eligibleRevenues.length > 0 && thresholdMetByEligible;
 
   return {
     monthTotal,
     monthPaid,
     monthUnpaid,
     cumulativeUnpaid: unpaidBalance,
-    thresholdMet,
+    thresholdMet: unpaidBalance >= threshold,
     isReadyToPay,
-    readyToPayAmount,
+    readyToPayAmount: eligibleAmount,
     hasMonthData: monthRevenues.length > 0
   };
 }
