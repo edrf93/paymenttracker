@@ -6,11 +6,12 @@ Monetix Payment Tracker is an internal web application for managing client payme
 
 ## Recent Changes (January 2026)
 
-- Updated branding to Monetix with logo from monetixads.com
-- Simplified landing page for internal use only
+- Updated branding to Monetix with custom logo
+- Replaced Replit Auth with internal email/password authentication
+- Users are created manually in database using `npx tsx scripts/create-user.ts <email> <password> [firstName] [lastName]`
+- Simplified landing page with login form for internal use only
 - Added month/year selector to dashboard for viewing monthly payments
 - Fixed payment status logic: "Ready to Pay" requires BOTH payment term elapsed AND threshold met by eligible revenues only
-- Fixed session cookie configuration for development environment
 
 ## User Preferences
 
