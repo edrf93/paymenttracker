@@ -30,6 +30,8 @@ export function setupAuth(app: Express) {
     tableName: "sessions",
   });
 
+  const isProduction = process.env.NODE_ENV === "production" || process.env.REPL_SLUG;
+  
   app.use(
     session({
       secret: process.env.SESSION_SECRET!,
@@ -40,6 +42,7 @@ export function setupAuth(app: Express) {
       cookie: {
         httpOnly: true,
         sameSite: "lax",
+        secure: isProduction,
         maxAge: sessionTtlMs,
       },
     })
