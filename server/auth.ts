@@ -51,18 +51,25 @@ export function setupAuth(app: Express) {
   app.post("/api/login", async (req, res) => {
     const { email, password } = req.body;
 
+    console.log("[LOGIN] Attempt:", { email: email?.trim(), hasPassword: !!password });
+
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
     try {
-      const [user] = await db.select().from(users).where(eq(users.email, email));
+      const trimmedEmail = email.trim().toLowerCase();
+      const [user] = await db.select().from(users).where(eq(users.email, trimmedEmail));
+
+      console.log("[LOGIN] User found:", !!user, user?.email);
 
       if (!user) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
       const isValidPassword = await bcrypt.compare(password, user.password);
+      console.log("[LOGIN] Password valid:", isValidPassword);
+      
       if (!isValidPassword) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
