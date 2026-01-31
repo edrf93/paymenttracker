@@ -51,7 +51,9 @@ export const revenuesRelations = relations(revenues, ({ one }) => ({
 }));
 
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true });
-export const insertRevenueSchema = createInsertSchema(revenues).omit({ id: true, createdAt: true });
+export const insertRevenueSchema = createInsertSchema(revenues).omit({ id: true, createdAt: true }).extend({
+  paidDate: z.union([z.date(), z.string().transform(s => s ? new Date(s) : null), z.null()]).optional(),
+});
 
 export type Client = typeof clients.$inferSelect;
 export type InsertClient = z.infer<typeof insertClientSchema>;
