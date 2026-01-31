@@ -4,7 +4,6 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,20 +11,65 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Filter } from "lucide-react";
 import { Link } from "wouter";
-import type { Client, InsertClient } from "@shared/schema";
+import type { Client, Revenue, InsertClient } from "@shared/schema";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+function getMonthOptions() {
+  const months = [];
+  for (let i = 1; i <= 12; i++) {
+    months.push({
+      value: String(i).padStart(2, '0'),
+      label: new Date(2024, i - 1, 1).toLocaleString('default', { month: 'long' })
+    });
+  }
+  return months;
+}
+
+function getYearOptions() {
+  const years = [];
+  for (let y = 2026; y <= 2036; y++) {
+    years.push(String(y));
+  }
+  return years;
+}
+
+function getMonthEndDate(monthStr: string): Date {
+  const [year, month] = monthStr.split('-').map(Number);
+  return new Date(year, month, 0, 23, 59, 59, 999);
+}
+
+function isPaymentTermElapsed(monthStr: string, paymentTermDays: number): boolean {
+  const monthEnd = getMonthEndDate(monthStr);
+  const dueDate = new Date(monthEnd);
+  dueDate.setDate(dueDate.getDate() + paymentTermDays);
+  return new Date() >= dueDate;
+}
+
+type PaymentFilter = 'all' | 'paid' | 'unpaid' | 'ready';
+type InvoiceFilter = 'all' | 'received' | 'missing';
 
 export default function ClientsPage() {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [filterMonth, setFilterMonth] = useState<string>("");
+  const [filterYear, setFilterYear] = useState<string>("");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
+  const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>('all');
   const { toast } = useToast();
 
-  const { data: clients, isLoading } = useQuery<Client[]>({
+  const { data: clients, isLoading: clientsLoading } = useQuery<Client[]>({
     queryKey: ['/api/clients'],
   });
+
+  const { data: revenues, isLoading: revenuesLoading } = useQuery<Revenue[]>({
+    queryKey: ['/api/revenues'],
+  });
+
+  const isLoading = clientsLoading || revenuesLoading;
 
   const form = useForm<InsertClient>({
     defaultValues: {
@@ -62,10 +106,89 @@ export default function ClientsPage() {
     }
   });
 
-  const filteredClients = clients?.filter(c =>
-    c.companyName.toLowerCase().includes(search.toLowerCase()) ||
-    c.networkName?.toLowerCase().includes(search.toLowerCase())
-  );
+  const getClientPaymentInfo = (client: Client) => {
+    if (!revenues) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false };
+    
+    const hasMonthFilter = filterMonth && filterYear;
+    const selectedMonthStr = hasMonthFilter ? `${filterYear}-${filterMonth}` : null;
+    const clientRevenues = revenues.filter(r => r.clientId === client.id);
+    
+    if (hasMonthFilter && selectedMonthStr) {
+      const monthRevenues = clientRevenues.filter(r => r.month === selectedMonthStr);
+      if (monthRevenues.length === 0) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false };
+      
+      const allMonthPaid = monthRevenues.every(r => r.isPaid);
+      const anyMonthUnpaid = monthRevenues.some(r => !r.isPaid);
+      const allMonthHaveInvoice = monthRevenues.every(r => r.invoiceReceived);
+      const anyMonthMissingInvoice = monthRevenues.some(r => !r.invoiceReceived);
+      
+      const allUnpaidRevenues = clientRevenues.filter(r => !r.isPaid);
+      const allEligibleRevenues = allUnpaidRevenues.filter(r => {
+        if (!r.invoiceReceived) return false;
+        return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
+      });
+      const eligibleTotal = allEligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+      const isReady = eligibleTotal >= parseFloat(client.minimumThreshold) && 
+                      monthRevenues.some(r => !r.isPaid && r.invoiceReceived && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
+      
+      return { 
+        hasRevenue: true, 
+        isPaid: allMonthPaid, 
+        isUnpaid: anyMonthUnpaid,
+        isReady, 
+        hasInvoice: allMonthHaveInvoice,
+        missingInvoice: anyMonthMissingInvoice
+      };
+    }
+    
+    const unpaidRevenues = clientRevenues.filter(r => !r.isPaid);
+    const eligibleRevenues = unpaidRevenues.filter(r => {
+      if (!r.invoiceReceived) return false;
+      return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
+    });
+    const eligibleTotal = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+    const isReady = eligibleTotal >= parseFloat(client.minimumThreshold);
+    const hasAnyInvoice = clientRevenues.some(r => r.invoiceReceived);
+    const anyMissingInvoice = clientRevenues.some(r => !r.invoiceReceived);
+    
+    return { 
+      hasRevenue: clientRevenues.length > 0, 
+      isPaid: unpaidRevenues.length === 0 && clientRevenues.length > 0, 
+      isUnpaid: unpaidRevenues.length > 0,
+      isReady, 
+      hasInvoice: hasAnyInvoice,
+      missingInvoice: anyMissingInvoice
+    };
+  };
+
+  const filteredClients = clients?.filter(c => {
+    const matchesSearch = c.companyName.toLowerCase().includes(search.toLowerCase()) ||
+      c.networkName?.toLowerCase().includes(search.toLowerCase());
+    
+    if (!matchesSearch) return false;
+    
+    const info = getClientPaymentInfo(c);
+    
+    if (filterMonth && filterYear && !info.hasRevenue) return false;
+    
+    if (paymentFilter === 'paid' && !info.isPaid) return false;
+    if (paymentFilter === 'unpaid' && !info.isUnpaid) return false;
+    if (paymentFilter === 'ready' && !info.isReady) return false;
+    
+    if (invoiceFilter === 'received' && !info.hasInvoice) return false;
+    if (invoiceFilter === 'missing' && !info.missingInvoice) return false;
+    
+    return true;
+  });
+
+  const clearFilters = () => {
+    setFilterMonth("");
+    setFilterYear("");
+    setPaymentFilter('all');
+    setInvoiceFilter('all');
+  };
+
+  const hasActiveFilters = filterMonth || filterYear || paymentFilter !== 'all' || invoiceFilter !== 'all';
 
   if (isLoading) {
     return (
@@ -325,16 +448,100 @@ export default function ClientsPage() {
         </Dialog>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Search className="h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search clients..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-          data-testid="input-search-clients"
-        />
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search clients..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="max-w-sm"
+            data-testid="input-search-clients"
+          />
+        </div>
+        <Button 
+          variant={showFilters ? "default" : "outline"} 
+          onClick={() => setShowFilters(!showFilters)}
+          data-testid="button-toggle-filters"
+        >
+          <Filter className="h-4 w-4 mr-2" />
+          Filters
+          {hasActiveFilters && <Badge variant="secondary" className="ml-2">{
+            [filterMonth && filterYear, paymentFilter !== 'all', invoiceFilter !== 'all'].filter(Boolean).length
+          }</Badge>}
+        </Button>
       </div>
+
+      {showFilters && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Month</label>
+                <div className="flex gap-2">
+                  <Select value={filterMonth || "all"} onValueChange={(v) => setFilterMonth(v === "all" ? "" : v)}>
+                    <SelectTrigger className="w-32" data-testid="select-filter-month">
+                      <SelectValue placeholder="Month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      {getMonthOptions().map(m => (
+                        <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={filterYear || "all"} onValueChange={(v) => setFilterYear(v === "all" ? "" : v)}>
+                    <SelectTrigger className="w-24" data-testid="select-filter-year">
+                      <SelectValue placeholder="Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      {getYearOptions().map(y => (
+                        <SelectItem key={y} value={y}>{y}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Payment Status</label>
+                <Select value={paymentFilter} onValueChange={(v) => setPaymentFilter(v as PaymentFilter)}>
+                  <SelectTrigger className="w-40" data-testid="select-filter-payment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="unpaid">Unpaid</SelectItem>
+                    <SelectItem value="ready">Ready to Pay</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Invoice Status</label>
+                <Select value={invoiceFilter} onValueChange={(v) => setInvoiceFilter(v as InvoiceFilter)}>
+                  <SelectTrigger className="w-40" data-testid="select-filter-invoice">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="received">Invoice Received</SelectItem>
+                    <SelectItem value="missing">Invoice Missing</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {hasActiveFilters && (
+                <Button variant="ghost" onClick={clearFilters} data-testid="button-clear-filters">
+                  Clear Filters
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent className="pt-6">
@@ -372,6 +579,13 @@ export default function ClientsPage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {filteredClients?.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                    No clients found matching your filters.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

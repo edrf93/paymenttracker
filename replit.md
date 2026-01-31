@@ -2,7 +2,7 @@
 
 ## Overview
 
-Monetix Payment Tracker is an internal web application for managing client payments for ad networks. It allows users to track monthly revenue from 100+ clients, manage payment thresholds, handle invoice uploads, and monitor payment statuses. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+Monetix Payment Tracker is an internal web application for managing client payments for ad networks. It allows users to track monthly revenue from 100+ clients, manage payment thresholds, handle invoice uploads, and monitor payment statuses. The application uses custom email/password authentication for internal users and PostgreSQL for data persistence.
 
 ## Recent Changes (January 2026)
 
@@ -10,7 +10,12 @@ Monetix Payment Tracker is an internal web application for managing client payme
 - Replaced Replit Auth with internal email/password authentication
 - Users are created manually in database using `npx tsx scripts/create-user.ts <email> <password> [firstName] [lastName]`
 - Simplified landing page with login form for internal use only
-- Added month/year selector to dashboard for viewing monthly payments
+- Dashboard shows total payments by default, with month/year selector to filter to specific month view
+- Payment terms count from month-end, not from invoice creation date (e.g., January revenue with 60-day term is due 60 days after Jan 31)
+- Platform dating: January 2026 to December 2036
+- Client page filters: by month, paid/unpaid status, invoice received status
+- Password change functionality in Settings UI
+- Client information is fully editable via Edit Client dialog
 - Fixed payment status logic: "Ready to Pay" requires BOTH payment term elapsed AND threshold met by eligible revenues only
 
 ## User Preferences
@@ -64,8 +69,10 @@ The `shared/` directory contains:
 - **Drizzle ORM**: Schema management and migrations (`drizzle-kit push` for schema sync)
 
 ### Authentication
-- **Replit Auth**: OpenID Connect provider (requires `ISSUER_URL`, `REPL_ID`, `SESSION_SECRET`)
-- Sessions stored in PostgreSQL `sessions` table
+- **Custom Auth**: Email/password authentication with bcrypt password hashing
+- **Session Management**: Sessions stored in PostgreSQL `sessions` table via connect-pg-simple
+- **User Creation**: Users are created manually using `npx tsx scripts/create-user.ts <email> <password> [firstName] [lastName]`
+- **Password Change**: Users can change their password from the Settings page
 
 ### File Storage
 - Invoice uploads stored locally in `uploads/invoices` directory

@@ -11,33 +11,65 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Upload, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Upload, Download, Trash2, Pencil } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import type { Client, Revenue, InsertRevenue } from "@shared/schema";
+import type { Client, Revenue, InsertRevenue, InsertClient } from "@shared/schema";
 import { format } from "date-fns";
 
+function getMonthEndDate(monthStr: string): Date {
+  const [year, month] = monthStr.split('-').map(Number);
+  return new Date(year, month, 0, 23, 59, 59, 999);
+}
+
+function isPaymentTermElapsed(monthStr: string, paymentTermDays: number): boolean {
+  const monthEnd = getMonthEndDate(monthStr);
+  const dueDate = new Date(monthEnd);
+  dueDate.setDate(dueDate.getDate() + paymentTermDays);
+  return new Date() >= dueDate;
+}
+
+function getDaysUntilDue(monthStr: string, paymentTermDays: number): number {
+  const monthEnd = getMonthEndDate(monthStr);
+  const dueDate = new Date(monthEnd);
+  dueDate.setDate(dueDate.getDate() + paymentTermDays);
+  const now = new Date();
+  const diff = dueDate.getTime() - now.getTime();
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
 function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMet: boolean) {
-  if (revenue.isPaid) return { label: "Paid", color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100" };
+  if (revenue.isPaid) {
+    const paidDateStr = revenue.paidDate ? format(new Date(revenue.paidDate), 'MMM d, yyyy') : '';
+    return { 
+      label: paidDateStr ? `Paid (${paidDateStr})` : "Paid", 
+      color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100" 
+    };
+  }
   if (!revenue.invoiceReceived) return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100" };
   
-  const createdAt = new Date(revenue.createdAt!);
-  const daysElapsed = Math.floor((Date.now() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
+  const termElapsed = isPaymentTermElapsed(revenue.month, paymentTermDays);
+  const daysUntilDue = getDaysUntilDue(revenue.month, paymentTermDays);
   
-  if (daysElapsed >= paymentTermDays && thresholdMet) {
+  if (termElapsed && thresholdMet) {
     return { label: "Ready to Pay", color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" };
   }
-  if (daysElapsed >= paymentTermDays && !thresholdMet) {
+  if (termElapsed && !thresholdMet) {
     return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" };
   }
-  return { label: `Pending (${paymentTermDays - daysElapsed}d)`, color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" };
+  return { 
+    label: `Pending (${daysUntilDue}d)`, 
+    color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" 
+  };
 }
 
 export default function ClientDetailPage() {
   const [, params] = useRoute("/clients/:id");
   const clientId = params?.id ? parseInt(params.id) : 0;
   const [addRevenueOpen, setAddRevenueOpen] = useState(false);
+  const [editClientOpen, setEditClientOpen] = useState(false);
   const fileInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({});
   const { toast } = useToast();
 
@@ -61,7 +93,7 @@ export default function ClientDetailPage() {
     enabled: !!clientId,
   });
 
-  const form = useForm<InsertRevenue>({
+  const revenueForm = useForm<InsertRevenue>({
     defaultValues: {
       clientId,
       month: format(new Date(), 'yyyy-MM'),
@@ -72,14 +104,50 @@ export default function ClientDetailPage() {
     }
   });
 
+  const clientForm = useForm<InsertClient>({
+    defaultValues: client || {
+      companyName: "",
+      networkName: "",
+      companyAddress: "",
+      taxNo: "",
+      networkStatus: "active",
+      legalCompanyName: "",
+      nameOnBankAccount: "",
+      bankName: "",
+      swiftCode: "",
+      ibanAccountNo: "",
+      contactEmail: "",
+      currency: "USD",
+      paymentTermDays: 30,
+      minimumThreshold: "100.00",
+      isActive: true,
+    }
+  });
+
+  const updateClientMutation = useMutation({
+    mutationFn: async (data: InsertClient) => {
+      return await apiRequest('PUT', `/api/clients/${clientId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/clients', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      setEditClientOpen(false);
+      toast({ title: "Client updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update client", variant: "destructive" });
+    }
+  });
+
   const createRevenueMutation = useMutation({
     mutationFn: async (data: InsertRevenue) => {
       return await apiRequest('POST', '/api/revenues', { ...data, clientId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
       setAddRevenueOpen(false);
-      form.reset({ clientId, month: format(new Date(), 'yyyy-MM'), amount: "0.00" });
+      revenueForm.reset({ clientId, month: format(new Date(), 'yyyy-MM'), amount: "0.00" });
       toast({ title: "Revenue added successfully" });
     },
     onError: () => {
@@ -93,6 +161,7 @@ export default function ClientDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
     }
   });
 
@@ -102,6 +171,7 @@ export default function ClientDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
       toast({ title: "Revenue deleted" });
     }
   });
@@ -120,6 +190,7 @@ export default function ClientDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
       toast({ title: "Invoice uploaded successfully" });
     },
     onError: () => {
@@ -131,6 +202,29 @@ export default function ClientDetailPage() {
     const file = e.target.files?.[0];
     if (file) {
       uploadInvoiceMutation.mutate({ revenueId, file });
+    }
+  };
+
+  const handleEditClient = () => {
+    if (client) {
+      clientForm.reset({
+        companyName: client.companyName,
+        networkName: client.networkName || "",
+        companyAddress: client.companyAddress || "",
+        taxNo: client.taxNo || "",
+        networkStatus: client.networkStatus || "active",
+        legalCompanyName: client.legalCompanyName || "",
+        nameOnBankAccount: client.nameOnBankAccount || "",
+        bankName: client.bankName || "",
+        swiftCode: client.swiftCode || "",
+        ibanAccountNo: client.ibanAccountNo || "",
+        contactEmail: client.contactEmail || "",
+        currency: client.currency || "USD",
+        paymentTermDays: client.paymentTermDays || 30,
+        minimumThreshold: client.minimumThreshold,
+        isActive: client.isActive,
+      });
+      setEditClientOpen(true);
     }
   };
 
@@ -150,22 +244,269 @@ export default function ClientDetailPage() {
     return <div className="p-6">Client not found</div>;
   }
 
-  const unpaidTotal = revenues?.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0) || 0;
-  const thresholdMet = unpaidTotal >= parseFloat(client.minimumThreshold);
+  const unpaidRevenues = revenues?.filter(r => !r.isPaid) || [];
+  const unpaidTotal = unpaidRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+  
+  const eligibleRevenues = unpaidRevenues.filter(r => {
+    if (!r.invoiceReceived) return false;
+    return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
+  });
+  const eligibleTotal = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+  const thresholdMet = eligibleTotal >= parseFloat(client.minimumThreshold);
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/clients">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold" data-testid="text-client-name">{client.companyName}</h1>
-          <p className="text-muted-foreground">{client.networkName || 'No network name'}</p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/clients">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold" data-testid="text-client-name">{client.companyName}</h1>
+            <p className="text-muted-foreground">{client.networkName || 'No network name'}</p>
+          </div>
         </div>
+        <Button variant="outline" onClick={handleEditClient} data-testid="button-edit-client">
+          <Pencil className="h-4 w-4 mr-2" />
+          Edit Client
+        </Button>
       </div>
+
+      <Dialog open={editClientOpen} onOpenChange={setEditClientOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Client</DialogTitle>
+          </DialogHeader>
+          <Form {...clientForm}>
+            <form onSubmit={clientForm.handleSubmit((data) => updateClientMutation.mutate(data))} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={clientForm.control}
+                  name="companyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-edit-company-name" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={clientForm.control}
+                  name="networkName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Network Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} value={field.value || ""} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={clientForm.control}
+                  name="legalCompanyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Legal Company Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} value={field.value || ""} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={clientForm.control}
+                  name="taxNo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tax No</FormLabel>
+                      <FormControl>
+                        <Input {...field} value={field.value || ""} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={clientForm.control}
+                name="companyAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Address</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} value={field.value || ""} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={clientForm.control}
+                  name="networkStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Network Status</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || "active"}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="passive">Passive</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={clientForm.control}
+                  name="contactEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" {...field} value={field.value || ""} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="border-t pt-4">
+                <h3 className="font-medium mb-4">Bank Details</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={clientForm.control}
+                    name="nameOnBankAccount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name on Bank Account</FormLabel>
+                        <FormControl>
+                          <Input {...field} value={field.value || ""} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={clientForm.control}
+                    name="bankName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Bank Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} value={field.value || ""} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={clientForm.control}
+                    name="swiftCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>SWIFT Code</FormLabel>
+                        <FormControl>
+                          <Input {...field} value={field.value || ""} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={clientForm.control}
+                    name="ibanAccountNo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>IBAN / Account No</FormLabel>
+                        <FormControl>
+                          <Input {...field} value={field.value || ""} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="border-t pt-4">
+                <h3 className="font-medium mb-4">Payment Settings</h3>
+                <div className="grid grid-cols-3 gap-4">
+                  <FormField
+                    control={clientForm.control}
+                    name="currency"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Currency</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || "USD"}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="USD">USD</SelectItem>
+                            <SelectItem value="EUR">EUR</SelectItem>
+                            <SelectItem value="GBP">GBP</SelectItem>
+                            <SelectItem value="TRY">TRY</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={clientForm.control}
+                    name="paymentTermDays"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Payment Term (days)</FormLabel>
+                        <Select onValueChange={(v) => field.onChange(parseInt(v))} value={String(field.value || 30)}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="30">30 days</SelectItem>
+                            <SelectItem value="45">45 days</SelectItem>
+                            <SelectItem value="60">60 days</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={clientForm.control}
+                    name="minimumThreshold"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Min. Threshold</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={() => setEditClientOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateClientMutation.isPending} data-testid="button-save-client">
+                  {updateClientMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       <div className="grid md:grid-cols-3 gap-6">
         <Card>
@@ -206,15 +547,19 @@ export default function ClientDetailPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div><span className="text-muted-foreground">Currency:</span> {client.currency || 'USD'}</div>
-            <div><span className="text-muted-foreground">Payment Term:</span> {client.paymentTermDays || 30} days</div>
+            <div><span className="text-muted-foreground">Payment Term:</span> {client.paymentTermDays || 30} days from month end</div>
             <div><span className="text-muted-foreground">Min Threshold:</span> ${parseFloat(client.minimumThreshold).toFixed(2)}</div>
             <div className="pt-2 border-t">
-              <span className="text-muted-foreground">Unpaid Balance:</span>{' '}
+              <span className="text-muted-foreground">Total Unpaid:</span>{' '}
               <span className="font-bold">${unpaidTotal.toFixed(2)}</span>
             </div>
             <div>
+              <span className="text-muted-foreground">Eligible for Payment:</span>{' '}
+              <span className="font-bold">${eligibleTotal.toFixed(2)}</span>
+            </div>
+            <div>
               {thresholdMet ? (
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">Threshold Met</Badge>
+                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">Ready to Pay</Badge>
               ) : (
                 <Badge variant="secondary">Below Threshold</Badge>
               )}
@@ -237,22 +582,22 @@ export default function ClientDetailPage() {
               <DialogHeader>
                 <DialogTitle>Add Monthly Revenue</DialogTitle>
               </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit((data) => createRevenueMutation.mutate(data))} className="space-y-4">
+              <Form {...revenueForm}>
+                <form onSubmit={revenueForm.handleSubmit((data) => createRevenueMutation.mutate(data))} className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={revenueForm.control}
                     name="month"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Month</FormLabel>
                         <FormControl>
-                          <Input type="month" {...field} data-testid="input-revenue-month" />
+                          <Input type="month" {...field} min="2026-01" max="2036-12" data-testid="input-revenue-month" />
                         </FormControl>
                       </FormItem>
                     )}
                   />
                   <FormField
-                    control={form.control}
+                    control={revenueForm.control}
                     name="amount"
                     render={({ field }) => (
                       <FormItem>
@@ -264,7 +609,7 @@ export default function ClientDetailPage() {
                     )}
                   />
                   <FormField
-                    control={form.control}
+                    control={revenueForm.control}
                     name="notes"
                     render={({ field }) => (
                       <FormItem>
