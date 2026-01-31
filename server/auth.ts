@@ -148,13 +148,34 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     if (!user) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+    (req as any).user = user;
     next();
   } catch (error) {
     res.status(401).json({ message: "Unauthorized" });
   }
 };
 
-export async function createUser(email: string, password: string, firstName?: string, lastName?: string): Promise<User> {
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const [user] = await db.select().from(users).where(eq(users.id, req.session.userId));
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    (req as any).user = user;
+    next();
+  } catch (error) {
+    res.status(401).json({ message: "Unauthorized" });
+  }
+};
+
+export async function createUser(email: string, password: string, firstName?: string, lastName?: string, isAdmin?: boolean): Promise<User> {
   const hashedPassword = await bcrypt.hash(password, 10);
   const [user] = await db
     .insert(users)
@@ -163,7 +184,32 @@ export async function createUser(email: string, password: string, firstName?: st
       password: hashedPassword,
       firstName,
       lastName,
+      isAdmin: isAdmin || false,
     })
     .returning();
   return user;
+}
+
+export async function getAllUsers(): Promise<Omit<User, 'password'>[]> {
+  const allUsers = await db.select().from(users);
+  return allUsers.map(({ password, ...rest }) => rest);
+}
+
+export async function updateUser(id: string, data: { email?: string; firstName?: string; lastName?: string; isAdmin?: boolean }): Promise<Omit<User, 'password'>> {
+  const [updated] = await db
+    .update(users)
+    .set({ ...data, updatedAt: new Date() })
+    .where(eq(users.id, id))
+    .returning();
+  const { password, ...rest } = updated;
+  return rest;
+}
+
+export async function resetUserPassword(id: string, newPassword: string): Promise<void> {
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+  await db.update(users).set({ password: hashedPassword, updatedAt: new Date() }).where(eq(users.id, id));
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  await db.delete(users).where(eq(users.id, id));
 }
