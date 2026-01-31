@@ -18,15 +18,18 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/
 import type { Client, Revenue, InsertRevenue } from "@shared/schema";
 import { format } from "date-fns";
 
-function getRevenueStatus(revenue: Revenue, paymentTermDays: number) {
+function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMet: boolean) {
   if (revenue.isPaid) return { label: "Paid", color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100" };
   if (!revenue.invoiceReceived) return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100" };
   
   const createdAt = new Date(revenue.createdAt!);
   const daysElapsed = Math.floor((Date.now() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
   
-  if (daysElapsed >= paymentTermDays) {
+  if (daysElapsed >= paymentTermDays && thresholdMet) {
     return { label: "Ready to Pay", color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" };
+  }
+  if (daysElapsed >= paymentTermDays && !thresholdMet) {
+    return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" };
   }
   return { label: `Pending (${paymentTermDays - daysElapsed}d)`, color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" };
 }
@@ -71,7 +74,7 @@ export default function ClientDetailPage() {
 
   const createRevenueMutation = useMutation({
     mutationFn: async (data: InsertRevenue) => {
-      return await apiRequest('/api/revenues', { method: 'POST', body: JSON.stringify({ ...data, clientId }) });
+      return await apiRequest('POST', '/api/revenues', { ...data, clientId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
@@ -86,7 +89,7 @@ export default function ClientDetailPage() {
 
   const updateRevenueMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<InsertRevenue> }) => {
-      return await apiRequest(`/api/revenues/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+      return await apiRequest('PUT', `/api/revenues/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
@@ -95,7 +98,7 @@ export default function ClientDetailPage() {
 
   const deleteRevenueMutation = useMutation({
     mutationFn: async (id: number) => {
-      return await apiRequest(`/api/revenues/${id}`, { method: 'DELETE' });
+      return await apiRequest('DELETE', `/api/revenues/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
@@ -298,7 +301,7 @@ export default function ClientDetailPage() {
             </TableHeader>
             <TableBody>
               {revenues?.map(revenue => {
-                const status = getRevenueStatus(revenue, client.paymentTermDays || 30);
+                const status = getRevenueStatus(revenue, client.paymentTermDays || 30, thresholdMet);
                 return (
                   <TableRow key={revenue.id} data-testid={`row-revenue-${revenue.id}`}>
                     <TableCell className="font-medium">{revenue.month}</TableCell>

@@ -49,7 +49,7 @@ export default function ClientsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertClient) => {
-      return await apiRequest('/api/clients', { method: 'POST', body: JSON.stringify(data) });
+      return await apiRequest('POST', '/api/clients', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
