@@ -15,7 +15,7 @@ function getMonthOptions() {
   for (let i = 1; i <= 12; i++) {
     months.push({
       value: String(i).padStart(2, '0'),
-      label: new Date(2024, i - 1, 1).toLocaleString('default', { month: 'long' })
+      label: new Date(2024, i - 1, 1).toLocaleString('en-US', { month: 'long' })
     });
   }
   return months;
@@ -103,7 +103,7 @@ export default function DashboardPage() {
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
-    .toLocaleString('default', { month: 'long', year: 'numeric' });
+    .toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
   const { data: clients, isLoading: clientsLoading } = useQuery<Client[]>({
     queryKey: ['/api/clients'],
@@ -244,7 +244,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-revenue">
-                ${totalStats?.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ${totalStats?.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -256,7 +256,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-unpaid">
-                ${totalStats?.totalUnpaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ${totalStats?.totalUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -269,7 +269,7 @@ export default function DashboardPage() {
             <CardContent>
               <div className="text-2xl font-bold text-green-600" data-testid="text-ready-to-pay">{totalStats?.readyToPay}</div>
               <p className="text-xs text-muted-foreground">
-                ${totalStats?.readyToPayTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })} total
+                ${totalStats?.readyToPayTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} total
               </p>
             </CardContent>
           </Card>
@@ -293,7 +293,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-month-revenue">
-                ${monthlyStats?.monthRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ${monthlyStats?.monthRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -305,10 +305,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-month-unpaid">
-                ${monthlyStats?.monthUnpaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ${monthlyStats?.monthUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                Paid: ${monthlyStats?.monthPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                Paid: ${monthlyStats?.monthPaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </CardContent>
           </Card>
@@ -359,7 +359,7 @@ export default function DashboardPage() {
                   {viewMode === 'monthly' && (
                     <>
                       <TableCell className="text-right">
-                        ${status.monthTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        ${status.monthTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell>
                         {status.allMonthPaid ? (
@@ -377,10 +377,10 @@ export default function DashboardPage() {
                     </>
                   )}
                   <TableCell className="text-right">
-                    ${status.cumulativeUnpaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    ${status.cumulativeUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right">
-                    ${parseFloat(client.minimumThreshold).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    ${parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     {status.isReadyToPay ? (

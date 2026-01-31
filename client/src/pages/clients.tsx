@@ -22,7 +22,7 @@ function getMonthOptions() {
   for (let i = 1; i <= 12; i++) {
     months.push({
       value: String(i).padStart(2, '0'),
-      label: new Date(2024, i - 1, 1).toLocaleString('default', { month: 'long' })
+      label: new Date(2024, i - 1, 1).toLocaleString('en-US', { month: 'long' })
     });
   }
   return months;
