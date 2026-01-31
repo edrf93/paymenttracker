@@ -162,6 +162,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
       }
+      if (typeof email !== 'string' || !email.includes('@')) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
       if (password.length < 6) {
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
@@ -180,7 +183,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const { email, firstName, lastName } = req.body;
       const userId = req.params.id as string;
+      if (email && (typeof email !== 'string' || !email.includes('@'))) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
       const updated = await updateUser(userId, { email, firstName, lastName });
+      if (!updated) {
+        return res.status(404).json({ message: "User not found" });
+      }
       res.json(updated);
     } catch (error: any) {
       if (error.code === '23505') {
@@ -197,7 +206,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
       const userId = req.params.id as string;
-      await resetUserPassword(userId, newPassword);
+      const success = await resetUserPassword(userId, newPassword);
+      if (!success) {
+        return res.status(404).json({ message: "User not found" });
+      }
       res.json({ message: "Password reset successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to reset password" });
@@ -211,7 +223,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (currentUser.id === userId) {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
-      await deleteUser(userId);
+      const success = await deleteUser(userId);
+      if (!success) {
+        return res.status(404).json({ message: "User not found" });
+      }
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete user" });

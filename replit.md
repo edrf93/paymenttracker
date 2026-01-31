@@ -17,6 +17,9 @@ Monetix Payment Tracker is an internal web application for managing client payme
 - Password change functionality in Settings UI
 - Client information is fully editable via Edit Client dialog
 - Fixed payment status logic: "Ready to Pay" requires BOTH payment term elapsed AND threshold met by eligible revenues only
+- Added user management system with admin role (isAdmin field)
+- Admin users can create, edit, delete users and reset passwords via User Management tab in Settings
+- Regular users can only change their own password; admin-only endpoints protected by isAdmin middleware
 
 ## User Preferences
 

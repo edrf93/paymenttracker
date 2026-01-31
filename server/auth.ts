@@ -195,21 +195,28 @@ export async function getAllUsers(): Promise<Omit<User, 'password'>[]> {
   return allUsers.map(({ password, ...rest }) => rest);
 }
 
-export async function updateUser(id: string, data: { email?: string; firstName?: string; lastName?: string; isAdmin?: boolean }): Promise<Omit<User, 'password'>> {
+export async function updateUser(id: string, data: { email?: string; firstName?: string; lastName?: string; isAdmin?: boolean }): Promise<Omit<User, 'password'> | null> {
   const [updated] = await db
     .update(users)
     .set({ ...data, updatedAt: new Date() })
     .where(eq(users.id, id))
     .returning();
+  if (!updated) return null;
   const { password, ...rest } = updated;
   return rest;
 }
 
-export async function resetUserPassword(id: string, newPassword: string): Promise<void> {
+export async function resetUserPassword(id: string, newPassword: string): Promise<boolean> {
+  const [user] = await db.select().from(users).where(eq(users.id, id));
+  if (!user) return false;
   const hashedPassword = await bcrypt.hash(newPassword, 10);
   await db.update(users).set({ password: hashedPassword, updatedAt: new Date() }).where(eq(users.id, id));
+  return true;
 }
 
-export async function deleteUser(id: string): Promise<void> {
+export async function deleteUser(id: string): Promise<boolean> {
+  const [user] = await db.select().from(users).where(eq(users.id, id));
+  if (!user) return false;
   await db.delete(users).where(eq(users.id, id));
+  return true;
 }
