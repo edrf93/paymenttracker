@@ -39,7 +39,6 @@ export function setupAuth(app: Express) {
       proxy: true,
       cookie: {
         httpOnly: true,
-        secure: "auto",
         sameSite: "lax",
         maxAge: sessionTtlMs,
       },
