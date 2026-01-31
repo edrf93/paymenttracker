@@ -197,7 +197,7 @@ export default function DashboardPage() {
               </Button>
               <div className="flex gap-2">
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="w-32" data-testid="select-month">
+                  <SelectTrigger className="w-32" data-testid="select-month" lang="en-US">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

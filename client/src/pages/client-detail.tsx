@@ -693,7 +693,7 @@ export default function ClientDetailPage() {
                       <FormItem>
                         <FormLabel>Month</FormLabel>
                         <FormControl>
-                          <Input type="month" {...field} min="2026-01" max="2036-12" data-testid="input-revenue-month" />
+                          <Input type="month" {...field} min="2026-01" max="2036-12" data-testid="input-revenue-month" lang="en-US" />
                         </FormControl>
                       </FormItem>
                     )}
