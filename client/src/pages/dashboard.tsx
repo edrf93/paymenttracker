@@ -165,18 +165,29 @@ export default function DashboardPage() {
 
   const totalStats = clients && revenues ? {
     totalClients: clients.length,
-    totalRevenue: revenues.reduce((sum, r) => sum + parseFloat(r.amount), 0),
-    totalUnpaid: revenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0),
-    totalPaid: revenues.filter(r => r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0),
+    totalRevenueUSD: revenues.filter(r => {
+      const c = clients.find(cl => cl.id === r.clientId);
+      return c?.currency === "USD" || !c?.currency;
+    }).reduce((sum, r) => sum + parseFloat(r.amount), 0),
+    totalRevenueEUR: revenues.filter(r => {
+      const c = clients.find(cl => cl.id === r.clientId);
+      return c?.currency === "EUR";
+    }).reduce((sum, r) => sum + parseFloat(r.amount), 0),
+    totalUnpaidUSD: revenues.filter(r => !r.isPaid && (clients.find(cl => cl.id === r.clientId)?.currency === "USD" || !clients.find(cl => cl.id === r.clientId)?.currency)).reduce((sum, r) => sum + parseFloat(r.amount), 0),
+    totalUnpaidEUR: revenues.filter(r => !r.isPaid && clients.find(cl => cl.id === r.clientId)?.currency === "EUR").reduce((sum, r) => sum + parseFloat(r.amount), 0),
     readyToPay: clientsWithStatus.filter(c => c.status.isReadyToPay).length,
-    readyToPayTotal: clientsWithStatus.reduce((sum, c) => c.status.isReadyToPay ? sum + c.status.readyToPayAmount : sum, 0)
+    readyToPayTotalUSD: clientsWithStatus.filter(c => c.status.isReadyToPay && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + c.status.readyToPayAmount, 0),
+    readyToPayTotalEUR: clientsWithStatus.filter(c => c.status.isReadyToPay && c.client.currency === "EUR").reduce((sum, c) => sum + c.status.readyToPayAmount, 0)
   } : null;
 
   const monthlyStats = viewMode === 'monthly' && clients && revenues ? {
     totalClients: clientsWithStatus.filter(c => c.status.hasMonthData).length,
-    monthRevenue: clientsWithStatus.reduce((sum, c) => sum + c.status.monthTotal, 0),
-    monthPaid: clientsWithStatus.reduce((sum, c) => sum + c.status.monthPaid, 0),
-    monthUnpaid: clientsWithStatus.reduce((sum, c) => sum + c.status.monthUnpaid, 0),
+    monthRevenueUSD: clientsWithStatus.filter(c => c.client.currency === "USD" || !c.client.currency).reduce((sum, c) => sum + c.status.monthTotal, 0),
+    monthRevenueEUR: clientsWithStatus.filter(c => c.client.currency === "EUR").reduce((sum, c) => sum + c.status.monthTotal, 0),
+    monthPaidUSD: clientsWithStatus.filter(c => c.client.currency === "USD" || !c.client.currency).reduce((sum, c) => sum + c.status.monthPaid, 0),
+    monthPaidEUR: clientsWithStatus.filter(c => c.client.currency === "EUR").reduce((sum, c) => sum + c.status.monthPaid, 0),
+    monthUnpaidUSD: clientsWithStatus.filter(c => c.client.currency === "USD" || !c.client.currency).reduce((sum, c) => sum + c.status.monthUnpaid, 0),
+    monthUnpaidEUR: clientsWithStatus.filter(c => c.client.currency === "EUR").reduce((sum, c) => sum + c.status.monthUnpaid, 0),
     readyToPay: clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData).length
   } : null;
 
@@ -271,7 +282,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-revenue">
-                ${totalStats?.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${totalStats?.totalRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                €{totalStats?.totalRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -283,7 +297,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-unpaid">
-                ${totalStats?.totalUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${totalStats?.totalUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                €{totalStats?.totalUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -296,7 +313,10 @@ export default function DashboardPage() {
             <CardContent>
               <div className="text-2xl font-bold text-green-600" data-testid="text-ready-to-pay">{totalStats?.readyToPay}</div>
               <p className="text-xs text-muted-foreground">
-                ${totalStats?.readyToPayTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} total
+                ${totalStats?.readyToPayTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} total USD
+              </p>
+              <p className="text-xs text-muted-foreground">
+                €{totalStats?.readyToPayTotalEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })} total EUR
               </p>
             </CardContent>
           </Card>
@@ -320,7 +340,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-month-revenue">
-                ${monthlyStats?.monthRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${monthlyStats?.monthRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                €{monthlyStats?.monthRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
             </CardContent>
           </Card>
@@ -332,10 +355,13 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-month-unpaid">
-                ${monthlyStats?.monthUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${monthlyStats?.monthUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
-              <p className="text-xs text-muted-foreground">
-                Paid: ${monthlyStats?.monthPaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              <div className="text-sm text-muted-foreground">
+                €{monthlyStats?.monthUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Paid: ${monthlyStats?.monthPaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} / €{monthlyStats?.monthPaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </CardContent>
           </Card>
@@ -355,9 +381,14 @@ export default function DashboardPage() {
       <Card>
         <CardHeader className="flex flex-col gap-4">
             <div className="flex flex-row items-center justify-between gap-4">
-              <CardTitle>
-                {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
-              </CardTitle>
+              <div className="flex items-center gap-4">
+                <CardTitle>
+                  {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
+                </CardTitle>
+                <Badge variant="secondary" className="h-6">
+                  {filteredClients.length} clients
+                </Badge>
+              </div>
               <div className="flex items-center gap-4">
                 <div className="relative w-64">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
