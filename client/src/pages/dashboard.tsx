@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
 import { Link } from "wouter";
+import { format } from "date-fns";
 import type { Client, Revenue } from "@shared/schema";
 
 function getMonthOptions() {
