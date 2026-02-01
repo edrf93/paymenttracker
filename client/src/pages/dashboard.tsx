@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight, FilterX, Search } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import type { Client, Revenue } from "@shared/schema";
@@ -112,6 +113,7 @@ export default function DashboardPage() {
   const [selectedYear, setSelectedYear] = useState('2026');
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
@@ -155,6 +157,8 @@ export default function DashboardPage() {
     if (paymentFilter === "unpaid" && status.cumulativeUnpaid <= 0) return false;
     
     if (statusFilter !== "all" && status.statusLabel !== statusFilter) return false;
+
+    if (searchQuery && !client.companyName.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     
     return true;
   });
@@ -350,50 +354,60 @@ export default function DashboardPage() {
 
       <Card>
         <CardHeader className="flex flex-col gap-4">
-          <div className="flex flex-row items-center justify-between">
-            <CardTitle>
-              {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
-            </CardTitle>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-                  <SelectTrigger className="w-36">
-                    <SelectValue placeholder="Paid/Unpaid" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Payments</SelectItem>
-                    <SelectItem value="paid">Paid Only</SelectItem>
-                    <SelectItem value="unpaid">Unpaid Only</SelectItem>
-                  </SelectContent>
-                </Select>
+            <div className="flex flex-row items-center justify-between gap-4">
+              <CardTitle>
+                {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
+              </CardTitle>
+              <div className="flex items-center gap-4">
+                <div className="relative w-64">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search company..."
+                    className="pl-8 h-9"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    data-testid="input-search-company"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                    <SelectTrigger className="w-36">
+                      <SelectValue placeholder="Paid/Unpaid" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Payments</SelectItem>
+                      <SelectItem value="paid">Paid Only</SelectItem>
+                      <SelectItem value="unpaid">Unpaid Only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40" data-testid="select-status-filter">
+                      <SelectValue placeholder="Filter by Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="Ready to Pay">Ready to Pay</SelectItem>
+                      <SelectItem value="Threshold Met">Threshold Met</SelectItem>
+                      <SelectItem value="Accumulating">Accumulating</SelectItem>
+                      <SelectItem value="No Balance">No Balance</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {(statusFilter !== "all" || paymentFilter !== "all" || searchQuery) && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => { setStatusFilter("all"); setPaymentFilter("all"); setSearchQuery(""); }}
+                    className="h-8 px-2 lg:px-3"
+                  >
+                    Reset
+                    <FilterX className="ml-2 h-4 w-4" />
+                  </Button>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-40" data-testid="select-status-filter">
-                    <SelectValue placeholder="Filter by Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="Ready to Pay">Ready to Pay</SelectItem>
-                    <SelectItem value="Threshold Met">Threshold Met</SelectItem>
-                    <SelectItem value="Accumulating">Accumulating</SelectItem>
-                    <SelectItem value="No Balance">No Balance</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {(statusFilter !== "all" || paymentFilter !== "all") && (
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => { setStatusFilter("all"); setPaymentFilter("all"); }}
-                  className="h-8 px-2 lg:px-3"
-                >
-                  Reset
-                  <FilterX className="ml-2 h-4 w-4" />
-                </Button>
-              )}
             </div>
-          </div>
         </CardHeader>
         <CardContent>
           <Table>

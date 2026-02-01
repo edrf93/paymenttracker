@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Upload, Download, Trash2, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Upload, Download, Trash2, Pencil, Calendar } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import type { Client, Revenue, InsertRevenue, InsertClient } from "@shared/schema";
@@ -597,9 +597,6 @@ export default function ClientDetailPage() {
               </div>
 
               <div className="flex justify-end gap-2 pt-4">
-                <Button type="button" variant="outline" onClick={() => setEditClientOpen(false)}>
-                  Cancel
-                </Button>
                 <Button type="submit" disabled={updateClientMutation.isPending} data-testid="button-save-client">
                   {updateClientMutation.isPending ? "Saving..." : "Save Changes"}
                 </Button>
@@ -609,186 +606,121 @@ export default function ClientDetailPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Company Info</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div><span className="text-muted-foreground">Legal Name:</span> {client.legalCompanyName || '-'}</div>
-            <div><span className="text-muted-foreground">Country:</span> {client.country || '-'}</div>
-            <div><span className="text-muted-foreground">Tax No:</span> {client.taxNo || '-'}</div>
-            <div><span className="text-muted-foreground">Address:</span> {client.companyAddress || '-'}</div>
-            <div><span className="text-muted-foreground">Contact:</span> {client.contactEmail || '-'}</div>
-            <div>
-              <span className="text-muted-foreground">Status:</span>{' '}
-              {client.networkStatus === 'active' ? (
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">Active</Badge>
-              ) : (
-                <Badge variant="secondary">Passive</Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Bank Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div><span className="text-muted-foreground">Account Name:</span> {client.nameOnBankAccount || '-'}</div>
-            <div><span className="text-muted-foreground">Bank:</span> {client.bankName || '-'}</div>
-            <div><span className="text-muted-foreground">SWIFT:</span> {client.swiftCode || '-'}</div>
-            <div><span className="text-muted-foreground">IBAN:</span> {client.ibanAccountNo || '-'}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Payment Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div><span className="text-muted-foreground">Currency:</span> {client.currency || 'USD'}</div>
-            <div><span className="text-muted-foreground">Payment Term:</span> {client.paymentTermDays || 30} days from month end</div>
-            <div><span className="text-muted-foreground">Min Threshold:</span> ${parseFloat(client.minimumThreshold).toFixed(2)}</div>
-            <div className="pt-2 border-t">
-              <span className="text-muted-foreground">Total Unpaid:</span>{' '}
-              <span className="font-bold">${unpaidTotal.toFixed(2)}</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Eligible for Payment:</span>{' '}
-              <span className="font-bold">${eligibleTotal.toFixed(2)}</span>
-            </div>
-            <div>
-              {thresholdMet ? (
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">Ready to Pay</Badge>
-              ) : (
-                <Badge variant="secondary">Below Threshold</Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardHeader className="flex flex-row items-center justify-between gap-4">
           <CardTitle>Revenue History</CardTitle>
-          <Dialog open={addRevenueOpen} onOpenChange={setAddRevenueOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" data-testid="button-add-revenue">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Revenue
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Monthly Revenue</DialogTitle>
-              </DialogHeader>
-              <Form {...revenueForm}>
-                <form onSubmit={revenueForm.handleSubmit((data) => createRevenueMutation.mutate(data))} className="space-y-4">
-                  <FormField
-                    control={revenueForm.control}
-                    name="month"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Month</FormLabel>
-                        <FormControl>
-                          <Input type="month" {...field} min="2026-01" max="2036-12" data-testid="input-revenue-month" lang="en-US" />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={revenueForm.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Amount</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" {...field} data-testid="input-revenue-amount" />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={revenueForm.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Notes</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} value={field.value || ""} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={() => setAddRevenueOpen(false)}>Cancel</Button>
-                    <Button type="submit" disabled={createRevenueMutation.isPending} data-testid="button-submit-revenue">
-                      {createRevenueMutation.isPending ? "Adding..." : "Add Revenue"}
+          <div className="flex gap-2">
+            <Dialog open={addRevenueOpen} onOpenChange={setAddRevenueOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-revenue">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Revenue
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Revenue Entry</DialogTitle>
+                </DialogHeader>
+                <Form {...revenueForm}>
+                  <form onSubmit={revenueForm.handleSubmit((data) => createRevenueMutation.mutate(data))} className="space-y-4">
+                    <FormField
+                      control={revenueForm.control}
+                      name="month"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Month (YYYY-MM)</FormLabel>
+                          <FormControl>
+                            <Input type="month" {...field} data-testid="input-revenue-month" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={revenueForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Amount ({client.currency})</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.01" {...field} data-testid="input-revenue-amount" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={revenueForm.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} value={field.value || ""} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" className="w-full" disabled={createRevenueMutation.isPending} data-testid="button-submit-revenue">
+                      {createRevenueMutation.isPending ? "Adding..." : "Add Entry"}
                     </Button>
-                  </div>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
 
-          <Dialog open={editRevenueOpen} onOpenChange={setEditRevenueOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Edit Revenue</DialogTitle>
-              </DialogHeader>
-              <Form {...editRevenueForm}>
-                <form onSubmit={editRevenueForm.handleSubmit(handleEditRevenueSubmit)} className="space-y-4">
-                  <FormField
-                    control={editRevenueForm.control}
-                    name="month"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Month</FormLabel>
-                        <FormControl>
-                          <Input type="month" {...field} data-testid="input-edit-revenue-month" />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editRevenueForm.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Amount</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" {...field} data-testid="input-edit-revenue-amount" />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editRevenueForm.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Notes</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} value={field.value || ""} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={() => setEditRevenueOpen(false)}>Cancel</Button>
-                    <Button type="submit" disabled={updateRevenueMutation.isPending} data-testid="button-submit-edit-revenue">
-                      {updateRevenueMutation.isPending ? "Saving..." : "Save Changes"}
+            <Dialog open={editRevenueOpen} onOpenChange={setEditRevenueOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Edit Revenue Entry</DialogTitle>
+                </DialogHeader>
+                <Form {...editRevenueForm}>
+                  <form onSubmit={editRevenueForm.handleSubmit(handleEditRevenueSubmit)} className="space-y-4">
+                    <FormField
+                      control={editRevenueForm.control}
+                      name="month"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Month (YYYY-MM)</FormLabel>
+                          <FormControl>
+                            <Input type="month" {...field} data-testid="input-edit-revenue-month" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={editRevenueForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Amount ({client.currency})</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.01" {...field} data-testid="input-edit-revenue-amount" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={editRevenueForm.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} value={field.value || ""} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" className="w-full" disabled={updateRevenueMutation.isPending} data-testid="button-update-revenue">
+                      {updateRevenueMutation.isPending ? "Updating..." : "Update Entry"}
                     </Button>
-                  </div>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-end gap-4 pb-4 border-b">
+        <CardContent>
+          <div className="flex flex-wrap gap-4 mb-6">
             <div className="space-y-1">
               <label className="text-sm font-medium">Month</label>
               <div className="flex gap-2">
@@ -843,7 +775,8 @@ export default function ClientDetailPage() {
               </Select>
             </div>
             {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-revenue-filters">
+              <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-revenue-filters" className="mt-7">
+                <Calendar className="h-4 w-4 mr-2" />
                 Clear
               </Button>
             )}
@@ -853,9 +786,10 @@ export default function ClientDetailPage() {
               <TableRow>
                 <TableHead>Month</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Expected Pay Date</TableHead>
                 <TableHead>Invoice</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Paid</TableHead>
+                <TableHead className="text-center">Paid</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -867,6 +801,14 @@ export default function ClientDetailPage() {
                   <TableRow key={revenue.id} data-testid={`row-revenue-${revenue.id}`}>
                     <TableCell className="font-medium">{revenue.month}</TableCell>
                     <TableCell className="text-right">${parseFloat(revenue.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell>
+                      {(() => {
+                        const monthEnd = getMonthEndDate(revenue.month);
+                        const expectedDate = new Date(monthEnd);
+                        expectedDate.setDate(expectedDate.getDate() + (client.paymentTermDays || 30));
+                        return format(expectedDate, 'MMM d, yyyy');
+                      })()}
+                    </TableCell>
                     <TableCell>
                       {revenue.invoiceFilePath ? (
                         <Button
@@ -902,7 +844,7 @@ export default function ClientDetailPage() {
                     <TableCell>
                       <Badge className={status.color}>{status.label}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-center">
                       <Checkbox
                         checked={revenue.isPaid}
                         onCheckedChange={(checked) => {
@@ -940,7 +882,7 @@ export default function ClientDetailPage() {
               })}
               {(!filteredRevenues || filteredRevenues.length === 0) && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                     {hasActiveFilters ? "No revenue records match the current filters." : "No revenue records yet. Add your first entry above."}
                   </TableCell>
                 </TableRow>
