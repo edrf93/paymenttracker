@@ -284,11 +284,9 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold" data-testid="text-total-revenue">
                 ${totalStats?.totalRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
-              {totalStats?.totalRevenueEUR !== 0 && (
-                <div className="text-2xl font-bold" data-testid="text-total-revenue-eur">
-                  €{totalStats?.totalRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </div>
-              )}
+              <div className="text-2xl font-bold" data-testid="text-total-revenue-eur">
+                €{totalStats?.totalRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
             </CardContent>
           </Card>
 
@@ -301,11 +299,9 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold" data-testid="text-total-unpaid">
                 ${totalStats?.totalUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
-              {totalStats?.totalUnpaidEUR !== 0 && (
-                <div className="text-2xl font-bold" data-testid="text-total-unpaid-eur">
-                  €{totalStats?.totalUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </div>
-              )}
+              <div className="text-2xl font-bold" data-testid="text-total-unpaid-eur">
+                €{totalStats?.totalUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
             </CardContent>
           </Card>
 
@@ -348,11 +344,9 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold" data-testid="text-month-revenue">
                 ${monthlyStats?.monthRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
-              {monthlyStats?.monthRevenueEUR !== 0 && (
-                <div className="text-2xl font-bold" data-testid="text-month-revenue-eur">
-                  €{monthlyStats?.monthRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </div>
-              )}
+              <div className="text-2xl font-bold" data-testid="text-month-revenue-eur">
+                €{monthlyStats?.monthRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
             </CardContent>
           </Card>
 
@@ -365,14 +359,11 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold" data-testid="text-month-unpaid">
                 ${monthlyStats?.monthUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
-              {monthlyStats?.monthUnpaidEUR !== 0 && (
-                <div className="text-2xl font-bold" data-testid="text-month-unpaid-eur">
-                  €{monthlyStats?.monthUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </div>
-              )}
+              <div className="text-2xl font-bold" data-testid="text-month-unpaid-eur">
+                €{monthlyStats?.monthUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </div>
               <p className="text-xs text-muted-foreground mt-1 font-medium">
-                Paid: ${monthlyStats?.monthPaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} 
-                {monthlyStats?.monthPaidEUR !== 0 && ` / €${monthlyStats?.monthPaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                Paid: ${monthlyStats?.monthPaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} / €{monthlyStats?.monthPaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </CardContent>
           </Card>
