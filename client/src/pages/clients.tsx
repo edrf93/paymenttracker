@@ -202,9 +202,14 @@ export default function ClientsPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold" data-testid="text-clients-title">Clients</h1>
-          <p className="text-muted-foreground">Manage your client companies</p>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold" data-testid="text-clients-title">Clients</h1>
+            <p className="text-muted-foreground">Manage your client companies</p>
+          </div>
+          <Badge variant="secondary" className="h-6">
+            {filteredClients?.length || 0} clients
+          </Badge>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
