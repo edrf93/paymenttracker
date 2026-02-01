@@ -303,6 +303,32 @@ export default function ClientDetailPage() {
     }
   };
 
+  const deleteInvoiceMutation = useMutation({
+    mutationFn: async (revenueId: number) => {
+      const res = await apiRequest("DELETE", `/api/revenues/${revenueId}/invoice`);
+      if (!res.ok) throw new Error('Delete failed');
+      return revenueId;
+    },
+    onSuccess: (revenueId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/revenues'] });
+      toast({ title: "Invoice removed successfully" });
+      // Clear file input to allow re-uploading same file
+      if (fileInputRefs.current[revenueId]) {
+        fileInputRefs.current[revenueId]!.value = "";
+      }
+    },
+    onError: () => {
+      toast({ title: "Failed to remove invoice", variant: "destructive" });
+    }
+  });
+
+  const handleDeleteInvoice = (revenueId: number) => {
+    if (window.confirm("Are you sure you want to remove this invoice?")) {
+      deleteInvoiceMutation.mutate(revenueId);
+    }
+  };
+
   const handleEditClient = () => {
     if (client) {
       clientForm.reset({
@@ -878,15 +904,27 @@ export default function ClientDetailPage() {
                     </TableCell>
                     <TableCell>
                       {revenue.invoiceFilePath ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => window.open(`/api/revenues/${revenue.id}/invoice/download`, '_blank')}
-                          data-testid={`button-download-invoice-${revenue.id}`}
-                        >
-                          <Download className="h-4 w-4 mr-1" />
-                          {revenue.invoiceFileName || 'Download'}
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => window.open(`/api/revenues/${revenue.id}/invoice/download`, '_blank')}
+                            data-testid={`button-download-invoice-${revenue.id}`}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            {revenue.invoiceFileName || 'Download'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteInvoice(revenue.id)}
+                            disabled={deleteInvoiceMutation.isPending}
+                            data-testid={`button-delete-invoice-${revenue.id}`}
+                            title="Remove invoice"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       ) : (
                         <>
                           <input

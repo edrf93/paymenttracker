@@ -146,6 +146,29 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.download(revenue.invoiceFilePath, revenue.invoiceFileName || "invoice");
   });
 
+  // Invoice delete
+  app.delete(api.invoices.delete.path, isAuthenticated, async (req, res) => {
+    const revenue = await storage.getRevenue(Number(req.params.id));
+    if (!revenue || !revenue.invoiceFilePath) {
+      return res.status(404).json({ message: "Invoice not found" });
+    }
+    // Delete the file from disk
+    try {
+      if (fs.existsSync(revenue.invoiceFilePath)) {
+        fs.unlinkSync(revenue.invoiceFilePath);
+      }
+    } catch (err) {
+      console.error("Failed to delete invoice file:", err);
+    }
+    // Update the revenue record
+    await storage.updateRevenue(Number(req.params.id), {
+      invoiceFileName: null,
+      invoiceFilePath: null,
+      invoiceReceived: false
+    });
+    res.status(204).send();
+  });
+
   // User Management (Admin only)
   app.get("/api/admin/users", isAdmin, async (req, res) => {
     try {
