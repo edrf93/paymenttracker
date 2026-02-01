@@ -423,7 +423,7 @@ export default function DashboardPage() {
                   </>
                 )}
                 <TableHead className="text-right">Cumulative Unpaid</TableHead>
-                <TableHead className="text-right">Threshold</TableHead>
+                <TableHead className="text-right">Payment Threshold</TableHead>
                 <TableHead>Payment Status</TableHead>
                 <TableHead></TableHead>
               </TableRow>

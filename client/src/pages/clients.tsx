@@ -436,7 +436,7 @@ export default function ClientsPage() {
                       name="minimumThreshold"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Min. Threshold</FormLabel>
+                          <FormLabel>Payment Threshold</FormLabel>
                           <FormControl>
                             <Input type="number" step="0.01" {...field} />
                           </FormControl>
@@ -564,6 +564,7 @@ export default function ClientsPage() {
                 <TableHead>Network</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Currency</TableHead>
+                <TableHead>Payment Threshold</TableHead>
                 <TableHead>Payment Term</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead></TableHead>
@@ -576,6 +577,7 @@ export default function ClientsPage() {
                   <TableCell>{client.networkName || '-'}</TableCell>
                   <TableCell>{client.contactEmail || '-'}</TableCell>
                   <TableCell>{client.currency || 'USD'}</TableCell>
+                  <TableCell>{client.minimumThreshold} {client.currency || 'USD'}</TableCell>
                   <TableCell>{client.paymentTermDays || 30} days</TableCell>
                   <TableCell>
                     {client.networkStatus === 'active' ? (
