@@ -54,6 +54,14 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     if (!r.invoiceReceived) return false;
     return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
   });
+
+  // Identify overdue: term elapsed, threshold met, but invoice not received or just unpaid
+  const overdueRevenues = unpaidRevenues.filter(r => {
+    const termElapsed = isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
+    return termElapsed && unpaidBalance >= threshold;
+  });
+  
+  const hasOverdue = overdueRevenues.length > 0;
   
   const eligibleAmount = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const thresholdMetByEligible = eligibleAmount >= threshold;
@@ -87,6 +95,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       thresholdMet: thresholdMetByEligibleTotal,
       isReadyToPay: monthReadyToPay,
       readyToPayAmount: eligibleAmount,
+      hasOverdue,
       hasMonthData,
       allMonthPaid,
       statusLabel
@@ -101,6 +110,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     thresholdMet: thresholdMetByEligibleTotal,
     isReadyToPay,
     readyToPayAmount: eligibleAmount,
+    hasOverdue,
     hasMonthData: false,
     allMonthPaid: false,
     statusLabel
@@ -155,6 +165,7 @@ export default function DashboardPage() {
     
     if (paymentFilter === "paid" && status.cumulativeUnpaid > 0) return false;
     if (paymentFilter === "unpaid" && status.cumulativeUnpaid <= 0) return false;
+    if (paymentFilter === "overdue" && !status.hasOverdue) return false;
     
     if (statusFilter !== "all" && status.statusLabel !== statusFilter) return false;
 
@@ -415,6 +426,7 @@ export default function DashboardPage() {
                       <SelectItem value="all">All Payments</SelectItem>
                       <SelectItem value="paid">Paid Only</SelectItem>
                       <SelectItem value="unpaid">Unpaid Only</SelectItem>
+                      <SelectItem value="overdue">Overdue Only</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -468,7 +480,12 @@ export default function DashboardPage() {
             <TableBody>
               {filteredClients.map(({ client, status }) => (
                 <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
-                  <TableCell className="font-medium">{client.companyName}</TableCell>
+                  <TableCell className="font-medium flex items-center gap-2">
+                    {client.companyName}
+                    {status.hasOverdue && (
+                      <div className="h-2 w-2 rounded-full bg-red-600 animate-pulse" title="Overdue payments" />
+                    )}
+                  </TableCell>
                   <TableCell>{client.networkName || '-'}</TableCell>
                   {viewMode === 'monthly' && (
                     <>

@@ -48,7 +48,7 @@ function isPaymentTermElapsed(monthStr: string, paymentTermDays: number): boolea
   return new Date() >= dueDate;
 }
 
-type PaymentFilter = 'all' | 'paid' | 'unpaid' | 'ready';
+type PaymentFilter = 'all' | 'paid' | 'unpaid' | 'ready' | 'overdue';
 type InvoiceFilter = 'all' | 'received' | 'missing';
 
 export default function ClientsPage() {
@@ -107,11 +107,18 @@ export default function ClientsPage() {
   });
 
   const getClientPaymentInfo = (client: Client) => {
-    if (!revenues) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false };
+    if (!revenues) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false, isOverdue: false };
     
     const hasMonthFilter = filterMonth && filterYear;
     const selectedMonthStr = hasMonthFilter ? `${filterYear}-${filterMonth}` : null;
     const clientRevenues = revenues.filter(r => r.clientId === client.id);
+    const unpaidRevenuesTotal = clientRevenues.filter(r => !r.isPaid);
+    const unpaidBalance = unpaidRevenuesTotal.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+    const threshold = parseFloat(client.minimumThreshold);
+
+    const isOverdue = unpaidRevenuesTotal.some(r => {
+      return isPaymentTermElapsed(r.month, client.paymentTermDays || 30) && unpaidBalance >= threshold;
+    });
     
     if (hasMonthFilter && selectedMonthStr) {
       const monthRevenues = clientRevenues.filter(r => r.month === selectedMonthStr);
@@ -137,7 +144,8 @@ export default function ClientsPage() {
         isUnpaid: anyMonthUnpaid,
         isReady, 
         hasInvoice: allMonthHaveInvoice,
-        missingInvoice: anyMonthMissingInvoice
+        missingInvoice: anyMonthMissingInvoice,
+        isOverdue
       };
     }
     
@@ -157,7 +165,8 @@ export default function ClientsPage() {
       isUnpaid: unpaidRevenues.length > 0,
       isReady, 
       hasInvoice: hasAnyInvoice,
-      missingInvoice: anyMissingInvoice
+      missingInvoice: anyMissingInvoice,
+      isOverdue
     };
   };
 
@@ -174,6 +183,7 @@ export default function ClientsPage() {
     if (paymentFilter === 'paid' && !info.isPaid) return false;
     if (paymentFilter === 'unpaid' && !info.isUnpaid) return false;
     if (paymentFilter === 'ready' && !info.isReady) return false;
+    if (paymentFilter === 'overdue' && !info.isOverdue) return false;
     
     if (invoiceFilter === 'received' && !info.hasInvoice) return false;
     if (invoiceFilter === 'missing' && !info.missingInvoice) return false;
@@ -578,7 +588,12 @@ export default function ClientsPage() {
             <TableBody>
               {filteredClients?.map(client => (
                 <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
-                  <TableCell className="font-medium">{client.companyName}</TableCell>
+                  <TableCell className="font-medium flex items-center gap-2">
+                    {client.companyName}
+                    {getClientPaymentInfo(client).isOverdue && (
+                      <div className="h-2 w-2 rounded-full bg-red-600 animate-pulse" title="Overdue payments" />
+                    )}
+                  </TableCell>
                   <TableCell>{client.networkName || '-'}</TableCell>
                   <TableCell>{client.contactEmail || '-'}</TableCell>
                   <TableCell>{client.currency || 'USD'}</TableCell>

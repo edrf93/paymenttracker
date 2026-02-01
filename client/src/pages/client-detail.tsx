@@ -48,10 +48,16 @@ function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMe
       color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100" 
     };
   }
-  if (!revenue.invoiceReceived) return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100" };
   
   const termElapsed = isPaymentTermElapsed(revenue.month, paymentTermDays);
   const daysUntilDue = getDaysUntilDue(revenue.month, paymentTermDays);
+
+  if (!revenue.invoiceReceived) {
+    if (termElapsed && thresholdMet) {
+      return { label: "Awaiting Invoice (Overdue)", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100" };
+    }
+    return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100" };
+  }
   
   if (termElapsed && thresholdMet) {
     return { label: "Ready to Pay", color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" };
@@ -858,7 +864,7 @@ export default function ClientDetailPage() {
                   <TableRow key={revenue.id} data-testid={`row-revenue-${revenue.id}`}>
                     <TableCell className="font-medium">{revenue.month}</TableCell>
                     <TableCell className="text-right">${parseFloat(revenue.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                    <TableCell>
+                    <TableCell className={isPaymentTermElapsed(revenue.month, client.paymentTermDays || 30) && !revenue.isPaid ? "text-red-600 font-bold" : ""}>
                       {(() => {
                         const monthEnd = getMonthEndDate(revenue.month);
                         const expectedDate = new Date(monthEnd);
