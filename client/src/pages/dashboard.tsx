@@ -110,7 +110,7 @@ export default function DashboardPage() {
   const [selectedMonth, setSelectedMonth] = useState('01');
   const [selectedYear, setSelectedYear] = useState('2026');
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [showOnlyUnpaid, setShowOnlyUnpaid] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<string>("all");
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
@@ -150,7 +150,8 @@ export default function DashboardPage() {
   const filteredClients = clientsWithStatus.filter(({ client, status }) => {
     if (viewMode === 'monthly' && !status.hasMonthData) return false;
     
-    if (showOnlyUnpaid && status.cumulativeUnpaid <= 0) return false;
+    if (paymentFilter === "paid" && status.cumulativeUnpaid > 0) return false;
+    if (paymentFilter === "unpaid" && status.cumulativeUnpaid <= 0) return false;
     
     if (statusFilter !== "all" && status.statusLabel !== statusFilter) return false;
     
@@ -354,6 +355,18 @@ export default function DashboardPage() {
             </CardTitle>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
+                <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                  <SelectTrigger className="w-36">
+                    <SelectValue placeholder="Paid/Unpaid" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Payments</SelectItem>
+                    <SelectItem value="paid">Paid Only</SelectItem>
+                    <SelectItem value="unpaid">Unpaid Only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger className="w-40" data-testid="select-status-filter">
                     <SelectValue placeholder="Filter by Status" />
@@ -367,22 +380,11 @@ export default function DashboardPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-center gap-2">
-                <Checkbox 
-                  id="unpaid-only" 
-                  checked={showOnlyUnpaid} 
-                  onCheckedChange={(checked) => setShowOnlyUnpaid(!!checked)}
-                  data-testid="checkbox-unpaid-only"
-                />
-                <label htmlFor="unpaid-only" className="text-sm font-medium cursor-pointer">
-                  Show only unpaid
-                </label>
-              </div>
-              {(statusFilter !== "all" || showOnlyUnpaid) && (
+              {(statusFilter !== "all" || paymentFilter !== "all") && (
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  onClick={() => { setStatusFilter("all"); setShowOnlyUnpaid(false); }}
+                  onClick={() => { setStatusFilter("all"); setPaymentFilter("all"); }}
                   className="h-8 px-2 lg:px-3"
                 >
                   Reset
@@ -401,6 +403,7 @@ export default function DashboardPage() {
                 {viewMode === 'monthly' && (
                   <>
                     <TableHead className="text-right">{selectedMonthLabel}</TableHead>
+                    <TableHead>Expected Pay Date</TableHead>
                     <TableHead>Month Status</TableHead>
                   </>
                 )}
@@ -419,6 +422,14 @@ export default function DashboardPage() {
                     <>
                       <TableCell className="text-right">
                         ${status.monthTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell>
+                        {(() => {
+                          const monthEnd = getMonthEndDate(selectedMonthStr);
+                          const expectedDate = new Date(monthEnd);
+                          expectedDate.setDate(expectedDate.getDate() + (client.paymentTermDays || 30));
+                          return format(expectedDate, 'MMM d, yyyy');
+                        })()}
                       </TableCell>
                       <TableCell>
                         {status.allMonthPaid ? (
