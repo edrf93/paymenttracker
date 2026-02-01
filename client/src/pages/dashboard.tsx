@@ -280,12 +280,12 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold" data-testid="text-total-revenue">
                 ${totalStats?.totalRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
               {totalStats?.totalRevenueEUR !== 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-2xl font-bold" data-testid="text-total-revenue-eur">
                   €{totalStats?.totalRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </div>
               )}
@@ -297,12 +297,12 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">Total Unpaid</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold" data-testid="text-total-unpaid">
                 ${totalStats?.totalUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
               {totalStats?.totalUnpaidEUR !== 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-2xl font-bold" data-testid="text-total-unpaid-eur">
                   €{totalStats?.totalUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </div>
               )}
@@ -344,12 +344,12 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">{selectedMonthLabel} Revenue</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold" data-testid="text-month-revenue">
                 ${monthlyStats?.monthRevenueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
               {monthlyStats?.monthRevenueEUR !== 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-2xl font-bold" data-testid="text-month-revenue-eur">
                   €{monthlyStats?.monthRevenueEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </div>
               )}
@@ -361,16 +361,16 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">Month Unpaid</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold" data-testid="text-month-unpaid">
                 ${monthlyStats?.monthUnpaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </div>
               {monthlyStats?.monthUnpaidEUR !== 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-2xl font-bold" data-testid="text-month-unpaid-eur">
                   €{monthlyStats?.monthUnpaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </div>
               )}
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1 font-medium">
                 Paid: ${monthlyStats?.monthPaidUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} 
                 {monthlyStats?.monthPaidEUR !== 0 && ` / €${monthlyStats?.monthPaidEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
               </p>
