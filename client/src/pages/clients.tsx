@@ -554,7 +554,7 @@ export default function ClientsPage() {
                     <SelectItem value="paid">Paid</SelectItem>
                     <SelectItem value="unpaid">Unpaid</SelectItem>
                     <SelectItem value="ready">Ready to Pay</SelectItem>
-                    <SelectItem value="overdue">Overdue Only</SelectItem>
+                    <SelectItem value="overdue">Payment Due</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

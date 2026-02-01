@@ -378,6 +378,25 @@ export default function ClientDetailPage() {
   });
   const eligibleTotal = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const thresholdMet = eligibleTotal >= parseFloat(client.minimumThreshold);
+  
+  // Calculate payment status based on cumulative unpaid vs threshold
+  const cumulativeThresholdMet = unpaidTotal >= parseFloat(client.minimumThreshold);
+  const hasInvoicesMissing = unpaidRevenues.some(r => !r.invoiceReceived && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
+  
+  const getPaymentStatusDisplay = () => {
+    if (!cumulativeThresholdMet) {
+      return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" };
+    }
+    if (thresholdMet) {
+      return { label: "Ready to Pay", color: "bg-green-100 text-green-800 hover:bg-green-100" };
+    }
+    if (hasInvoicesMissing) {
+      return { label: "Threshold Met - Awaiting Invoice", color: "bg-orange-100 text-orange-800 hover:bg-orange-100" };
+    }
+    return { label: "Threshold Met - Pending Term", color: "bg-blue-100 text-blue-800 hover:bg-blue-100" };
+  };
+  
+  const paymentStatus = getPaymentStatusDisplay();
 
   return (
     <div className="p-6 space-y-6">
@@ -446,8 +465,8 @@ export default function ClientDetailPage() {
                 <p className="text-sm font-medium">Total Unpaid: {unpaidTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency}</p>
                 <p className="text-sm font-medium">Eligible for Payment: {eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency}</p>
                 <div className="mt-2">
-                  <Badge variant={thresholdMet ? 'default' : 'secondary'} className={thresholdMet ? 'bg-green-100 text-green-800 hover:bg-green-100' : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100'}>
-                    {thresholdMet ? 'Threshold Met' : 'Below Threshold'}
+                  <Badge variant="secondary" className={paymentStatus.color}>
+                    {paymentStatus.label}
                   </Badge>
                 </div>
               </div>

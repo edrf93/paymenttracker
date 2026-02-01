@@ -438,7 +438,7 @@ export default function DashboardPage() {
                       <SelectItem value="all">All Payments</SelectItem>
                       <SelectItem value="paid">Paid Only</SelectItem>
                       <SelectItem value="unpaid">Unpaid Only</SelectItem>
-                      <SelectItem value="overdue">Overdue Only</SelectItem>
+                      <SelectItem value="overdue">Payment Due</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
