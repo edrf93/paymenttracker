@@ -13,14 +13,17 @@ import ClientsPage from "@/pages/clients";
 import ClientDetailPage from "@/pages/client-detail";
 import SettingsPage from "@/pages/settings";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function AuthenticatedApp() {
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b px-4">
+        <header className="flex h-14 items-center justify-between gap-4 border-b px-4">
           <SidebarTrigger data-testid="button-sidebar-toggle" />
+          <ThemeToggle />
         </header>
         <main className="flex-1 overflow-auto">
           <Switch>
@@ -57,10 +60,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <ThemeProvider defaultTheme="light" storageKey="monetix-theme">
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
