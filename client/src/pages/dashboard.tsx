@@ -136,6 +136,7 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
@@ -184,6 +185,13 @@ export default function DashboardPage() {
     if (searchQuery && !client.companyName.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     
     return true;
+  });
+
+  const sortedClients = [...filteredClients].sort((a, b) => {
+    if (!sortOrder) return 0;
+    const valA = a.status.cumulativeUnpaid;
+    const valB = b.status.cumulativeUnpaid;
+    return sortOrder === 'asc' ? valA - valB : valB - valA;
   });
 
   const totalStats = clients && revenues ? {
@@ -483,14 +491,26 @@ export default function DashboardPage() {
                     <TableHead>Month Status</TableHead>
                   </>
                 )}
-                <TableHead className="text-right">Cumulative Unpaid</TableHead>
+                <TableHead 
+                  className="text-right cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
+                  data-testid="column-cumulative-unpaid"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    Cumulative Unpaid
+                    <div className="flex flex-col">
+                      <span className={`text-[10px] leading-none ${sortOrder === 'asc' ? 'text-primary' : 'text-muted-foreground'}`}>▲</span>
+                      <span className={`text-[10px] leading-none ${sortOrder === 'desc' ? 'text-primary' : 'text-muted-foreground'}`}>▼</span>
+                    </div>
+                  </div>
+                </TableHead>
                 <TableHead className="text-right">Payment Threshold</TableHead>
                 <TableHead>Payment Status</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredClients.map(({ client, status }) => (
+              {sortedClients.map(({ client, status }) => (
                 <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
                   <TableCell className="font-medium flex items-center gap-2">
                     {client.companyName}
