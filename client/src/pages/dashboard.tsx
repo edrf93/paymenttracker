@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
 import { Link } from "wouter";
 import type { Client, Revenue } from "@shared/schema";
 
@@ -56,6 +57,11 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
   const thresholdMetByEligible = eligibleAmount >= threshold;
   const isReadyToPay = eligibleRevenues.length > 0 && thresholdMetByEligible;
 
+  let statusLabel = "No Balance";
+  if (isReadyToPay) statusLabel = "Ready to Pay";
+  else if (thresholdMetByEligible) statusLabel = "Threshold Met";
+  else if (unpaidBalance > 0) statusLabel = "Accumulating";
+
   if (selectedMonth) {
     const monthRevenues = clientRevenues.filter(r => r.month === selectedMonth);
     const monthTotal = monthRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
@@ -79,7 +85,8 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       isReadyToPay: monthReadyToPay,
       readyToPayAmount: eligibleAmount,
       hasMonthData,
-      allMonthPaid
+      allMonthPaid,
+      statusLabel
     };
   }
 
@@ -92,7 +99,8 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     isReadyToPay,
     readyToPayAmount: eligibleAmount,
     hasMonthData: false,
-    allMonthPaid: false
+    allMonthPaid: false,
+    statusLabel
   };
 }
 
@@ -100,6 +108,8 @@ export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<'total' | 'monthly'>('total');
   const [selectedMonth, setSelectedMonth] = useState('01');
   const [selectedYear, setSelectedYear] = useState('2026');
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [showOnlyUnpaid, setShowOnlyUnpaid] = useState(false);
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
@@ -135,6 +145,16 @@ export default function DashboardPage() {
     client,
     status: getClientPaymentStatus(client, revenues, viewMode === 'monthly' ? selectedMonthStr : null)
   })) : [];
+
+  const filteredClients = clientsWithStatus.filter(({ client, status }) => {
+    if (viewMode === 'monthly' && !status.hasMonthData) return false;
+    
+    if (showOnlyUnpaid && status.cumulativeUnpaid <= 0) return false;
+    
+    if (statusFilter !== "all" && status.statusLabel !== statusFilter) return false;
+    
+    return true;
+  });
 
   const totalStats = clients && revenues ? {
     totalClients: clients.length,
@@ -326,10 +346,50 @@ export default function DashboardPage() {
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>
-            {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
-          </CardTitle>
+        <CardHeader className="flex flex-col gap-4">
+          <div className="flex flex-row items-center justify-between">
+            <CardTitle>
+              {viewMode === 'total' ? 'All Clients Payment Status' : `Payments for ${selectedMonthLabel}`}
+            </CardTitle>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-40" data-testid="select-status-filter">
+                    <SelectValue placeholder="Filter by Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="Ready to Pay">Ready to Pay</SelectItem>
+                    <SelectItem value="Threshold Met">Threshold Met</SelectItem>
+                    <SelectItem value="Accumulating">Accumulating</SelectItem>
+                    <SelectItem value="No Balance">No Balance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="unpaid-only" 
+                  checked={showOnlyUnpaid} 
+                  onCheckedChange={(checked) => setShowOnlyUnpaid(!!checked)}
+                  data-testid="checkbox-unpaid-only"
+                />
+                <label htmlFor="unpaid-only" className="text-sm font-medium cursor-pointer">
+                  Show only unpaid
+                </label>
+              </div>
+              {(statusFilter !== "all" || showOnlyUnpaid) && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => { setStatusFilter("all"); setShowOnlyUnpaid(false); }}
+                  className="h-8 px-2 lg:px-3"
+                >
+                  Reset
+                  <FilterX className="ml-2 h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -350,9 +410,7 @@ export default function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clientsWithStatus
-                .filter(({ status }) => viewMode === 'total' || status.hasMonthData)
-                .map(({ client, status }) => (
+              {filteredClients.map(({ client, status }) => (
                 <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
                   <TableCell className="font-medium">{client.companyName}</TableCell>
                   <TableCell>{client.networkName || '-'}</TableCell>
