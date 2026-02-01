@@ -347,10 +347,8 @@ export default function ClientDetailPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/clients">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
+          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+            <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
             <h1 className="text-2xl font-bold" data-testid="text-client-name">{client.companyName}</h1>
@@ -361,6 +359,65 @@ export default function ClientDetailPage() {
           <Pencil className="h-4 w-4 mr-2" />
           Edit Client
         </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Company Info</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div>
+              <p className="text-sm text-muted-foreground">Legal Name: {client.legalCompanyName || '-'}</p>
+              <p className="text-sm text-muted-foreground">Country: {client.country || '-'}</p>
+              <p className="text-sm text-muted-foreground">Tax No: {client.taxNo || '-'}</p>
+              <p className="text-sm text-muted-foreground">Address: {client.companyAddress || '-'}</p>
+              <p className="text-sm text-muted-foreground">Contact: {client.contactEmail || '-'}</p>
+              <p className="text-sm text-muted-foreground mt-2 flex items-center gap-2">
+                Status: 
+                <Badge variant={client.networkStatus === 'active' ? 'default' : 'secondary'} className={client.networkStatus === 'active' ? 'bg-green-100 text-green-800 hover:bg-green-100' : ''}>
+                  {client.networkStatus === 'active' ? 'Active' : 'Passive'}
+                </Badge>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Bank Details</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div>
+              <p className="text-sm text-muted-foreground">Account Name: {client.nameOnBankAccount || '-'}</p>
+              <p className="text-sm text-muted-foreground">Bank: {client.bankName || '-'}</p>
+              <p className="text-sm text-muted-foreground">SWIFT: {client.swiftCode || '-'}</p>
+              <p className="text-sm text-muted-foreground">IBAN: {client.ibanAccountNo || '-'}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Payment Settings</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div>
+              <p className="text-sm text-muted-foreground">Currency: {client.currency}</p>
+              <p className="text-sm text-muted-foreground">Payment Term: {client.paymentTermDays} days from month end</p>
+              <p className="text-sm text-muted-foreground">Min Threshold: ${parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+              <div className="mt-4 pt-4 border-t">
+                <p className="text-sm font-medium">Total Unpaid: ${unpaidTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                <p className="text-sm font-medium">Eligible for Payment: ${eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                <div className="mt-2">
+                  <Badge variant={thresholdMet ? 'default' : 'secondary'} className={thresholdMet ? 'bg-green-100 text-green-800 hover:bg-green-100' : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100'}>
+                    {thresholdMet ? 'Threshold Met' : 'Below Threshold'}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Dialog open={editClientOpen} onOpenChange={setEditClientOpen}>
