@@ -44,18 +44,26 @@ function isPaymentTermElapsed(monthStr: string, paymentTermDays: number): boolea
   return new Date() >= dueDate;
 }
 
+/**
+ * OVERDUE DEFINITION: A payment is considered overdue when ALL of the following are true:
+ * 1. Payment term has elapsed (calculated from month-end + payment term days)
+ * 2. Cumulative unpaid balance meets or exceeds minimum threshold
+ * 3. The revenue is still unpaid
+ * Invoice receipt status does NOT affect overdue determination.
+ */
 function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMonth: string | null) {
   const clientRevenues = revenues.filter(r => r.clientId === client.id);
   const unpaidRevenues = clientRevenues.filter(r => !r.isPaid);
   const unpaidBalance = unpaidRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const threshold = parseFloat(client.minimumThreshold);
   
+  // Eligible for payment: invoice received + term elapsed
   const eligibleRevenues = unpaidRevenues.filter(r => {
     if (!r.invoiceReceived) return false;
     return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
   });
 
-  // Identify overdue: term elapsed, threshold met, but invoice not received or just unpaid
+  // Overdue: term elapsed + threshold met + unpaid (invoice status irrelevant)
   const overdueRevenues = unpaidRevenues.filter(r => {
     const termElapsed = isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
     return termElapsed && unpaidBalance >= threshold;
@@ -87,6 +95,10 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     });
     const monthReadyToPay = hasMonthEligible && thresholdMetByEligible;
 
+    // Month-specific overdue: term elapsed for selected month + threshold met + unpaid in that month
+    const monthTermElapsed = isPaymentTermElapsed(selectedMonth, client.paymentTermDays || 30);
+    const hasMonthOverdue = monthRevenues.some(r => !r.isPaid) && monthTermElapsed && unpaidBalance >= threshold;
+
     return {
       monthTotal,
       monthPaid,
@@ -95,7 +107,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       thresholdMet: thresholdMetByEligibleTotal,
       isReadyToPay: monthReadyToPay,
       readyToPayAmount: eligibleAmount,
-      hasOverdue,
+      hasOverdue: hasMonthOverdue,
       hasMonthData,
       allMonthPaid,
       statusLabel

@@ -48,6 +48,13 @@ function isPaymentTermElapsed(monthStr: string, paymentTermDays: number): boolea
   return new Date() >= dueDate;
 }
 
+/**
+ * OVERDUE DEFINITION: A payment is considered overdue when ALL of the following are true:
+ * 1. Payment term has elapsed (calculated from month-end + payment term days)
+ * 2. Cumulative unpaid balance meets or exceeds minimum threshold
+ * 3. The revenue is still unpaid
+ * Invoice receipt status does NOT affect overdue determination.
+ */
 type PaymentFilter = 'all' | 'paid' | 'unpaid' | 'ready' | 'overdue';
 type InvoiceFilter = 'all' | 'received' | 'missing';
 
@@ -116,13 +123,14 @@ export default function ClientsPage() {
     const unpaidBalance = unpaidRevenuesTotal.reduce((sum, r) => sum + parseFloat(r.amount), 0);
     const threshold = parseFloat(client.minimumThreshold);
 
+    // Client-level overdue: any unpaid revenue with term elapsed + threshold met
     const isOverdue = unpaidRevenuesTotal.some(r => {
       return isPaymentTermElapsed(r.month, client.paymentTermDays || 30) && unpaidBalance >= threshold;
     });
     
     if (hasMonthFilter && selectedMonthStr) {
       const monthRevenues = clientRevenues.filter(r => r.month === selectedMonthStr);
-      if (monthRevenues.length === 0) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false };
+      if (monthRevenues.length === 0) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false, isOverdue: false };
       
       const allMonthPaid = monthRevenues.every(r => r.isPaid);
       const anyMonthUnpaid = monthRevenues.some(r => !r.isPaid);
@@ -138,6 +146,10 @@ export default function ClientsPage() {
       const isReady = eligibleTotal >= parseFloat(client.minimumThreshold) && 
                       monthRevenues.some(r => !r.isPaid && r.invoiceReceived && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
       
+      // Month-specific overdue: check if selected month has unpaid + term elapsed + threshold met
+      const monthTermElapsed = isPaymentTermElapsed(selectedMonthStr, client.paymentTermDays || 30);
+      const monthOverdue = anyMonthUnpaid && monthTermElapsed && unpaidBalance >= threshold;
+      
       return { 
         hasRevenue: true, 
         isPaid: allMonthPaid, 
@@ -145,7 +157,7 @@ export default function ClientsPage() {
         isReady, 
         hasInvoice: allMonthHaveInvoice,
         missingInvoice: anyMonthMissingInvoice,
-        isOverdue
+        isOverdue: monthOverdue
       };
     }
     

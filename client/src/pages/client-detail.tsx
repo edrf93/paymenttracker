@@ -45,29 +45,33 @@ function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMe
     const paidDateStr = revenue.paidDate ? format(new Date(revenue.paidDate), 'MMM d, yyyy') : '';
     return { 
       label: paidDateStr ? `Paid (${paidDateStr})` : "Paid", 
-      color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100" 
+      color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100",
+      isOverdue: false
     };
   }
   
   const termElapsed = isPaymentTermElapsed(revenue.month, paymentTermDays);
   const daysUntilDue = getDaysUntilDue(revenue.month, paymentTermDays);
 
-  if (!revenue.invoiceReceived) {
-    if (termElapsed && thresholdMet) {
-      return { label: "Awaiting Invoice (Overdue)", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100" };
+  // Overdue: term elapsed + threshold met + unpaid (regardless of invoice status)
+  if (termElapsed && thresholdMet) {
+    if (!revenue.invoiceReceived) {
+      return { label: "Awaiting Invoice (Overdue)", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100", isOverdue: true };
     }
-    return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100" };
+    return { label: "Overdue - Ready to Pay", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100", isOverdue: true };
   }
   
-  if (termElapsed && thresholdMet) {
-    return { label: "Ready to Pay", color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" };
+  if (!revenue.invoiceReceived) {
+    return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100", isOverdue: false };
   }
+  
   if (termElapsed && !thresholdMet) {
-    return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" };
+    return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100", isOverdue: false };
   }
   return { 
     label: `Pending (${daysUntilDue}d)`, 
-    color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100" 
+    color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100",
+    isOverdue: false
   };
 }
 

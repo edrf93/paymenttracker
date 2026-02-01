@@ -17,6 +17,7 @@ Monetix Payment Tracker is an internal web application for managing client payme
 - Password change functionality in Settings UI
 - Client information is fully editable via Edit Client dialog
 - Fixed payment status logic: "Ready to Pay" requires BOTH payment term elapsed AND threshold met by eligible revenues only
+- Added overdue payment warning system with consistent detection across all pages
 - Added user management system with admin role (isAdmin field)
 - Admin users can create, edit, delete users and reset passwords via User Management tab in Settings
 - Regular users can only change their own password; admin-only endpoints protected by isAdmin middleware
@@ -52,6 +53,17 @@ The server uses a storage abstraction layer (`IStorage` interface) for database 
 - **Users**: Managed by Replit Auth with session storage
 - **Clients**: Company information, bank details, payment terms, minimum thresholds
 - **Revenues**: Monthly revenue entries per client with invoice tracking and payment status
+
+### Payment Status Logic
+- **Overdue Definition**: A payment is considered overdue when ALL of the following are true:
+  1. Payment term has elapsed (calculated from month-end + payment term days)
+  2. Cumulative unpaid balance meets or exceeds minimum threshold
+  3. The revenue is still unpaid
+  - Invoice receipt status does NOT affect overdue determination
+- **View Behavior**:
+  - Total view (Dashboard/Clients): Shows overdue if client has ANY overdue revenue
+  - Monthly view: Shows overdue only if selected month has overdue revenues
+- **UI Indicators**: Red dot next to client name, red highlighted dates in revenue history, "Overdue Only" filter option
 
 ### Shared Code
 The `shared/` directory contains:
