@@ -52,16 +52,18 @@ function getRevenueStatus(revenue: Revenue, paymentTermDays: number, thresholdMe
   
   const termElapsed = isPaymentTermElapsed(revenue.month, paymentTermDays);
   const daysUntilDue = getDaysUntilDue(revenue.month, paymentTermDays);
+  // Invoice is only considered received if file actually exists
+  const hasInvoice = revenue.invoiceReceived && revenue.invoiceFilePath;
 
   // Overdue: term elapsed + threshold met + unpaid (regardless of invoice status)
   if (termElapsed && thresholdMet) {
-    if (!revenue.invoiceReceived) {
+    if (!hasInvoice) {
       return { label: "Awaiting Invoice (Overdue)", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100", isOverdue: true };
     }
     return { label: "Overdue - Ready to Pay", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100", isOverdue: true };
   }
   
-  if (!revenue.invoiceReceived) {
+  if (!hasInvoice) {
     return { label: "Awaiting Invoice", color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100", isOverdue: false };
   }
   
@@ -372,8 +374,11 @@ export default function ClientDetailPage() {
   const unpaidRevenues = revenues?.filter(r => !r.isPaid) || [];
   const unpaidTotal = unpaidRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   
+  // Invoice is considered received only if file actually exists
+  const hasInvoice = (r: Revenue) => r.invoiceReceived && r.invoiceFilePath;
+  
   const eligibleRevenues = unpaidRevenues.filter(r => {
-    if (!r.invoiceReceived) return false;
+    if (!hasInvoice(r)) return false;
     return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
   });
   const eligibleTotal = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
@@ -381,7 +386,7 @@ export default function ClientDetailPage() {
   
   // Calculate payment status based on cumulative unpaid vs threshold
   const cumulativeThresholdMet = unpaidTotal >= parseFloat(client.minimumThreshold);
-  const hasInvoicesMissing = unpaidRevenues.some(r => !r.invoiceReceived && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
+  const hasInvoicesMissing = unpaidRevenues.some(r => !hasInvoice(r) && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
   
   const getPaymentStatusDisplay = () => {
     if (!cumulativeThresholdMet) {
