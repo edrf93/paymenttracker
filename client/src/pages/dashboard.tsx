@@ -55,11 +55,12 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
   
   const eligibleAmount = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const thresholdMetByEligible = eligibleAmount >= threshold;
+  const thresholdMetByEligibleTotal = unpaidBalance >= threshold;
   const isReadyToPay = eligibleRevenues.length > 0 && thresholdMetByEligible;
 
   let statusLabel = "No Balance";
   if (isReadyToPay) statusLabel = "Ready to Pay";
-  else if (thresholdMetByEligible) statusLabel = "Threshold Met";
+  else if (thresholdMetByEligible || thresholdMetByEligibleTotal) statusLabel = "Threshold Met";
   else if (unpaidBalance > 0) statusLabel = "Accumulating";
 
   if (selectedMonth) {
@@ -81,7 +82,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       monthPaid,
       monthUnpaid,
       cumulativeUnpaid: unpaidBalance,
-      thresholdMet: unpaidBalance >= threshold,
+      thresholdMet: thresholdMetByEligibleTotal,
       isReadyToPay: monthReadyToPay,
       readyToPayAmount: eligibleAmount,
       hasMonthData,
@@ -95,7 +96,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     monthPaid: 0,
     monthUnpaid: 0,
     cumulativeUnpaid: unpaidBalance,
-    thresholdMet: unpaidBalance >= threshold,
+    thresholdMet: thresholdMetByEligibleTotal,
     isReadyToPay,
     readyToPayAmount: eligibleAmount,
     hasMonthData: false,
@@ -445,7 +446,7 @@ export default function DashboardPage() {
                       <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
                         Ready to Pay
                       </Badge>
-                    ) : status.thresholdMet ? (
+                    ) : status.statusLabel === "Threshold Met" ? (
                       <Badge variant="secondary">Threshold Met</Badge>
                     ) : status.cumulativeUnpaid > 0 ? (
                       <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100">
