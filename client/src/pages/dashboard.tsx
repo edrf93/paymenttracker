@@ -310,16 +310,14 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">Ready to Pay</CardTitle>
               <CheckCircle className="h-4 w-4 text-green-500" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold text-green-600" data-testid="text-ready-to-pay">{totalStats?.readyToPay}</div>
-              <p className="text-xs text-muted-foreground">
-                ${totalStats?.readyToPayTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} total USD
+              <p className="text-2xl font-bold text-muted-foreground">
+                ${totalStats?.readyToPayTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
-              {totalStats?.readyToPayTotalEUR !== 0 && (
-                <p className="text-xs text-muted-foreground">
-                  €{totalStats?.readyToPayTotalEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })} total EUR
-                </p>
-              )}
+              <p className="text-2xl font-bold text-muted-foreground">
+                €{totalStats?.readyToPayTotalEUR.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -373,8 +371,14 @@ export default function DashboardPage() {
               <CardTitle className="text-sm font-medium">Ready to Pay</CardTitle>
               <CheckCircle className="h-4 w-4 text-green-500" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-1">
               <div className="text-2xl font-bold text-green-600" data-testid="text-month-ready">{monthlyStats?.readyToPay}</div>
+              <p className="text-2xl font-bold text-muted-foreground">
+                ${monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
+              </p>
+              <p className="text-2xl font-bold text-muted-foreground">
+                €{monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData && c.client.currency === "EUR").reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
+              </p>
             </CardContent>
           </Card>
         </div>
