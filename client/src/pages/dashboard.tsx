@@ -26,7 +26,7 @@ function getMonthOptions() {
 
 function getYearOptions() {
   const years = [];
-  for (let y = 2026; y <= 2036; y++) {
+  for (let y = 2025; y <= 2036; y++) {
     years.push(String(y));
   }
   return years;
@@ -110,7 +110,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
 export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<'total' | 'monthly'>('total');
   const [selectedMonth, setSelectedMonth] = useState('01');
-  const [selectedYear, setSelectedYear] = useState('2026');
+  const [selectedYear, setSelectedYear] = useState('2025');
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -139,7 +139,7 @@ export default function DashboardPage() {
       newMonth = 12;
       newYear--;
     }
-    if (newYear >= 2026 && newYear <= 2036) {
+    if (newYear >= 2025 && newYear <= 2036) {
       setSelectedMonth(String(newMonth).padStart(2, '0'));
       setSelectedYear(String(newYear));
     }

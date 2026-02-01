@@ -12,7 +12,7 @@ Monetix Payment Tracker is an internal web application for managing client payme
 - Simplified landing page with login form for internal use only
 - Dashboard shows total payments by default, with month/year selector to filter to specific month view
 - Payment terms count from month-end, not from invoice creation date (e.g., January revenue with 60-day term is due 60 days after Jan 31)
-- Platform dating: January 2026 to December 2036
+- Platform dating: January 2025 to December 2036
 - Client page filters: by month, paid/unpaid status, invoice received status
 - Password change functionality in Settings UI
 - Client information is fully editable via Edit Client dialog
