@@ -488,7 +488,6 @@ export default function DashboardPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Company</TableHead>
-                <TableHead>Network</TableHead>
                 {viewMode === 'monthly' && (
                   <>
                     <TableHead className="text-right">{selectedMonthLabel}</TableHead>
@@ -524,7 +523,6 @@ export default function DashboardPage() {
                       <div className="h-2 w-2 rounded-full bg-red-600 animate-pulse" title="Overdue payments" />
                     )}
                   </TableCell>
-                  <TableCell>{client.networkName || '-'}</TableCell>
                   {viewMode === 'monthly' && (
                     <>
                       <TableCell className="text-right">
