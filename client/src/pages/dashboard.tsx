@@ -89,8 +89,11 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     const hasMonthData = monthRevenues.length > 0;
     const allMonthPaid = monthRevenues.length > 0 && monthRevenues.every(r => r.isPaid);
     
+    // Check if ALL month revenues have invoices
+    const monthInvoicesReceived = monthRevenues.length > 0 && monthRevenues.every(r => r.invoiceReceived && r.invoiceFilePath);
+
     const hasMonthEligible = monthRevenues.some(r => {
-      if (r.isPaid || !r.invoiceReceived) return false;
+      if (r.isPaid || !(r.invoiceReceived && r.invoiceFilePath)) return false;
       return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
     });
     const monthReadyToPay = hasMonthEligible && thresholdMetByEligible;
@@ -110,6 +113,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       hasOverdue: hasMonthOverdue,
       hasMonthData,
       allMonthPaid,
+      monthInvoicesReceived,
       statusLabel
     };
   }
@@ -125,6 +129,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     hasOverdue,
     hasMonthData: false,
     allMonthPaid: false,
+    monthInvoicesReceived: false,
     statusLabel
   };
 }
@@ -489,6 +494,7 @@ export default function DashboardPage() {
                     <TableHead className="text-right">{selectedMonthLabel}</TableHead>
                     <TableHead>Expected Pay Date</TableHead>
                     <TableHead>Month Status</TableHead>
+                    <TableHead>Invoice</TableHead>
                   </>
                 )}
                 <TableHead 
@@ -543,6 +549,17 @@ export default function DashboardPage() {
                           </Badge>
                         ) : (
                           <Badge variant="outline">-</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {status.monthInvoicesReceived ? (
+                          <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
+                            Received
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100">
+                            Not Received
+                          </Badge>
                         )}
                       </TableCell>
                     </>
