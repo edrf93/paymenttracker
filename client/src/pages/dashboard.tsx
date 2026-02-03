@@ -657,8 +657,8 @@ export default function DashboardPage() {
                   {viewMode === 'monthly' && (
                     <>
                       <TableCell className="text-right">
-                        ${status.monthTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                      </TableCell>
+                    {client.currency === "EUR" ? "€" : "$"}{status.monthTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  </TableCell>
                       <TableCell>
                         {(() => {
                           const monthEnd = getMonthEndDate(selectedMonthStr);
@@ -674,7 +674,7 @@ export default function DashboardPage() {
                           </Badge>
                         ) : status.monthUnpaid > 0 ? (
                           <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100">
-                            Unpaid: ${status.monthUnpaid.toFixed(2)}
+                            Unpaid: {client.currency === "EUR" ? "€" : "$"}{status.monthUnpaid.toFixed(2)}
                           </Badge>
                         ) : (
                           <Badge variant="outline">-</Badge>
@@ -694,10 +694,10 @@ export default function DashboardPage() {
                     </>
                   )}
                   <TableCell className="text-right">
-                    ${status.cumulativeUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {client.currency === "EUR" ? "€" : "$"}{status.cumulativeUnpaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right">
-                    ${parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {client.currency === "EUR" ? "€" : "$"}{parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     {status.isReadyToPay ? (

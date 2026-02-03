@@ -561,10 +561,10 @@ export default function ClientDetailPage() {
             <div>
               <p className="text-sm text-muted-foreground">Currency: {client.currency}</p>
               <p className="text-sm text-muted-foreground">Payment Term: {client.paymentTermDays} days from month end</p>
-              <p className="text-sm text-muted-foreground">Payment Threshold: {client.minimumThreshold} {client.currency}</p>
+              <p className="text-sm text-muted-foreground">Payment Threshold: {parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
               <div className="mt-4 pt-4 border-t">
-                <p className="text-sm font-medium">Total Unpaid: {unpaidTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency}</p>
-                <p className="text-sm font-medium">Eligible for Payment: {eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency}</p>
+                <p className="text-sm font-medium">Total Unpaid: {unpaidTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
+                <p className="text-sm font-medium">Eligible for Payment: {eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
                 <div className="mt-2">
                   <Badge variant="secondary" className={paymentStatus.color}>
                     {paymentStatus.label}
