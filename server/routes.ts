@@ -141,9 +141,23 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get(api.invoices.download.path, isAuthenticated, async (req, res) => {
     const revenue = await storage.getRevenue(Number(req.params.id));
     if (!revenue || !revenue.invoiceFilePath) {
-      return res.status(404).json({ message: "Invoice not found" });
+      return res.status(404).json({ message: "Invoice record not found in database" });
     }
-    res.download(revenue.invoiceFilePath, revenue.invoiceFileName || "invoice");
+    
+    // Normalize path to prevent relative path issues
+    const fullPath = path.isAbsolute(revenue.invoiceFilePath) 
+      ? revenue.invoiceFilePath 
+      : path.join(process.cwd(), revenue.invoiceFilePath);
+
+    if (!fs.existsSync(fullPath)) {
+      console.error(`File not found on disk: ${fullPath}`);
+      return res.status(404).json({ 
+        message: `File not found on server storage. Path: ${revenue.invoiceFilePath}`,
+        error: "ENOENT"
+      });
+    }
+
+    res.download(fullPath, revenue.invoiceFileName || "invoice");
   });
 
   // Invoice delete
@@ -190,9 +204,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get("/api/clients/:id/agreement/download", isAuthenticated, async (req, res) => {
     const client = await storage.getClient(Number(req.params.id));
     if (!client || !client.agreementFilePath) {
-      return res.status(404).json({ message: "Agreement not found" });
+      return res.status(404).json({ message: "Agreement record not found in database" });
     }
-    res.download(client.agreementFilePath, client.agreementFileName || "agreement");
+
+    const fullPath = path.isAbsolute(client.agreementFilePath) 
+      ? client.agreementFilePath 
+      : path.join(process.cwd(), client.agreementFilePath);
+
+    if (!fs.existsSync(fullPath)) {
+      console.error(`Agreement file not found: ${fullPath}`);
+      return res.status(404).json({ 
+        message: `Agreement file not found on server. Path: ${client.agreementFilePath}` 
+      });
+    }
+
+    res.download(fullPath, client.agreementFileName || "agreement");
   });
 
   // Client Agreement Delete
