@@ -169,6 +169,52 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.status(204).send();
   });
 
+  // Client Agreement Upload
+  app.post("/api/clients/:id/agreement", isAuthenticated, upload.single('agreement'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      const clientId = Number(req.params.id);
+      await storage.updateClient(clientId, {
+        agreementFileName: req.file.originalname,
+        agreementFilePath: req.file.path
+      });
+      res.json({ fileName: req.file.originalname, filePath: req.file.path });
+    } catch (err) {
+      res.status(400).json({ message: "Upload failed" });
+    }
+  });
+
+  // Client Agreement Download
+  app.get("/api/clients/:id/agreement/download", isAuthenticated, async (req, res) => {
+    const client = await storage.getClient(Number(req.params.id));
+    if (!client || !client.agreementFilePath) {
+      return res.status(404).json({ message: "Agreement not found" });
+    }
+    res.download(client.agreementFilePath, client.agreementFileName || "agreement");
+  });
+
+  // Client Agreement Delete
+  app.delete("/api/clients/:id/agreement", isAuthenticated, async (req, res) => {
+    const client = await storage.getClient(Number(req.params.id));
+    if (!client || !client.agreementFilePath) {
+      return res.status(404).json({ message: "Agreement not found" });
+    }
+    try {
+      if (fs.existsSync(client.agreementFilePath)) {
+        fs.unlinkSync(client.agreementFilePath);
+      }
+    } catch (err) {
+      console.error("Failed to delete agreement file:", err);
+    }
+    await storage.updateClient(Number(req.params.id), {
+      agreementFileName: null,
+      agreementFilePath: null
+    });
+    res.status(204).send();
+  });
+
   // User Management (Admin only)
   app.get("/api/admin/users", isAdmin, async (req, res) => {
     try {

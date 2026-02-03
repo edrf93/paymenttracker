@@ -325,6 +325,51 @@ export default function ClientDetailPage() {
     }
   });
 
+  const uploadAgreementMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('agreement', file);
+      const res = await fetch(`/api/clients/${clientId}/agreement`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/clients', clientId] });
+      toast({ title: "Agreement uploaded successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to upload agreement", variant: "destructive" });
+    }
+  });
+
+  const deleteAgreementMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", `/api/clients/${clientId}/agreement`);
+      if (!res.ok) throw new Error('Delete failed');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/clients', clientId] });
+      toast({ title: "Agreement removed successfully" });
+      // Reset the file input if it exists
+      const input = document.getElementById('agreement-upload') as HTMLInputElement;
+      if (input) input.value = '';
+    },
+    onError: () => {
+      toast({ title: "Failed to remove agreement", variant: "destructive" });
+    }
+  });
+
+  const handleAgreementFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      uploadAgreementMutation.mutate(file);
+    }
+  };
+
   const handleDeleteInvoice = (revenueId: number) => {
     if (window.confirm("Are you sure you want to remove this invoice?")) {
       deleteInvoiceMutation.mutate(revenueId);
@@ -439,6 +484,57 @@ export default function ClientDetailPage() {
                   {client.networkStatus === 'active' ? 'Active' : 'Passive'}
                 </Badge>
               </p>
+              
+              <div className="mt-4 pt-4 border-t">
+                <p className="text-sm font-medium mb-2">Signed Agreement</p>
+                {client.agreementFilePath ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 justify-start overflow-hidden"
+                      onClick={() => window.open(`/api/clients/${client.id}/agreement/download`, '_blank')}
+                    >
+                      <Download className="h-4 w-4 mr-2 flex-shrink-0" />
+                      <span className="truncate">{client.agreementFileName}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                      onClick={() => {
+                        if (window.confirm("Are you sure you want to remove the agreement?")) {
+                          deleteAgreementMutation.mutate();
+                        }
+                      }}
+                      disabled={deleteAgreementMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="file"
+                      className="hidden"
+                      id="agreement-upload"
+                      onChange={handleAgreementFileChange}
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      asChild
+                    >
+                      <label htmlFor="agreement-upload" className="cursor-pointer">
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload Agreement
+                      </label>
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

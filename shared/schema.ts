@@ -22,6 +22,8 @@ export const clients = pgTable("clients", {
   currency: text("currency").default("USD"),
   paymentTermDays: integer("payment_term_days").default(30),
   minimumThreshold: decimal("minimum_threshold", { precision: 10, scale: 2 }).default("100.00").notNull(),
+  agreementFileName: text("agreement_file_name"),
+  agreementFilePath: text("agreement_file_path"),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
