@@ -1013,7 +1013,7 @@ export default function ClientDetailPage() {
                 return (
                   <TableRow key={revenue.id} data-testid={`row-revenue-${revenue.id}`}>
                     <TableCell className="font-medium">{revenue.month}</TableCell>
-                    <TableCell className="text-right">${parseFloat(revenue.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell className="text-right">{client.currency === "EUR" ? "€" : (client.currency === "TRY" ? "₺" : (client.currency === "GBP" ? "£" : "$"))}{parseFloat(revenue.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                     <TableCell className={isPaymentTermElapsed(revenue.month, client.paymentTermDays || 30) && !revenue.isPaid ? "text-red-600 font-bold" : ""}>
                       {(() => {
                         const monthEnd = getMonthEndDate(revenue.month);

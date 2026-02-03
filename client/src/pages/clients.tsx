@@ -609,8 +609,12 @@ export default function ClientsPage() {
                   </TableCell>
                   <TableCell>{client.networkName || '-'}</TableCell>
                   <TableCell>{client.contactEmail || '-'}</TableCell>
-                  <TableCell>{client.currency || 'USD'}</TableCell>
-                  <TableCell>{parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : (client.currency || 'USD')}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {client.currency === "EUR" ? "€" : (client.currency === "TRY" ? "₺" : (client.currency === "GBP" ? "£" : (client.currency || "$")))}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : (client.currency === "TRY" ? "₺" : (client.currency === "GBP" ? "£" : "$"))}</TableCell>
                   <TableCell>{client.paymentTermDays || 30} days</TableCell>
                   <TableCell>
                     {client.networkStatus === 'active' ? (
