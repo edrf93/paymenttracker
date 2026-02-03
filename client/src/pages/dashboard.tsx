@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { DollarSign, Users, Clock, CheckCircle, ChevronLeft, ChevronRight, FilterX, Search } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
 import type { Client, Revenue } from "@shared/schema";
 
@@ -59,7 +59,7 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
   
   // Eligible for payment: invoice received + term elapsed
   const eligibleRevenues = unpaidRevenues.filter(r => {
-    if (!r.invoiceReceived) return false;
+    if (!(r.invoiceReceived && r.invoiceFilePath)) return false;
     return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
   });
 
@@ -135,7 +135,11 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
 }
 
 export default function DashboardPage() {
-  const [viewMode, setViewMode] = useState<'total' | 'monthly'>('total');
+  const [location] = useLocation();
+  const queryParams = new URLSearchParams(window.location.search);
+  const initialViewMode = queryParams.get('view') === 'monthly' ? 'monthly' : 'total';
+  
+  const [viewMode, setViewMode] = useState<'total' | 'monthly'>(initialViewMode);
   const now = new Date();
   const defaultDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const [selectedMonth, setSelectedMonth] = useState(String(defaultDate.getMonth() + 1).padStart(2, '0'));
@@ -144,6 +148,17 @@ export default function DashboardPage() {
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string; order: 'asc' | 'desc' | null }>({ key: 'cumulativeUnpaid', order: null });
+  
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (viewMode === 'monthly') {
+      params.set('view', 'monthly');
+    } else {
+      params.delete('view');
+    }
+    const newRelativePathQuery = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+    window.history.replaceState(null, '', newRelativePathQuery);
+  }, [viewMode]);
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
