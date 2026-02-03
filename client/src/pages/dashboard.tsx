@@ -208,6 +208,16 @@ export default function DashboardPage() {
         valA = a.status.monthTotal;
         valB = b.status.monthTotal;
         break;
+      case 'expectedPayDate':
+        const getDueDate = (month: string, term: number) => {
+          const monthEnd = getMonthEndDate(month);
+          const dueDate = new Date(monthEnd);
+          dueDate.setDate(dueDate.getDate() + term);
+          return dueDate.getTime();
+        };
+        valA = getDueDate(selectedMonthStr, a.client.paymentTermDays || 30);
+        valB = getDueDate(selectedMonthStr, b.client.paymentTermDays || 30);
+        break;
       case 'cumulativeUnpaid':
         valA = a.status.cumulativeUnpaid;
         valB = b.status.cumulativeUnpaid;
@@ -559,7 +569,15 @@ export default function DashboardPage() {
                         <SortIndicator columnKey="monthAmount" />
                       </div>
                     </TableHead>
-                    <TableHead>Expected Pay Date</TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => handleSort('expectedPayDate')}
+                    >
+                      <div className="flex items-center gap-1">
+                        Expected Pay Date
+                        <SortIndicator columnKey="expectedPayDate" />
+                      </div>
+                    </TableHead>
                     <TableHead 
                       className="cursor-pointer hover:bg-muted/50 transition-colors"
                       onClick={() => handleSort('monthStatus')}
