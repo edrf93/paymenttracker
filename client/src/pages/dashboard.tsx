@@ -220,6 +220,14 @@ export default function DashboardPage() {
         valA = a.status.statusLabel;
         valB = b.status.statusLabel;
         break;
+      case 'monthStatus':
+        valA = a.status.allMonthPaid ? 2 : (a.status.monthUnpaid > 0 ? 1 : 0);
+        valB = b.status.allMonthPaid ? 2 : (b.status.monthUnpaid > 0 ? 1 : 0);
+        break;
+      case 'invoice':
+        valA = a.status.monthInvoicesReceived ? 1 : 0;
+        valB = b.status.monthInvoicesReceived ? 1 : 0;
+        break;
       default:
         return 0;
     }
@@ -552,8 +560,24 @@ export default function DashboardPage() {
                       </div>
                     </TableHead>
                     <TableHead>Expected Pay Date</TableHead>
-                    <TableHead>Month Status</TableHead>
-                    <TableHead>Invoice</TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => handleSort('monthStatus')}
+                    >
+                      <div className="flex items-center gap-1">
+                        Month Status
+                        <SortIndicator columnKey="monthStatus" />
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => handleSort('invoice')}
+                    >
+                      <div className="flex items-center gap-1">
+                        Invoice
+                        <SortIndicator columnKey="invoice" />
+                      </div>
+                    </TableHead>
                   </>
                 )}
                 <TableHead 
