@@ -452,7 +452,7 @@ export default function ClientDetailPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+          <Button variant="ghost" size="icon" onClick={() => window.history.length > 1 ? window.history.back() : window.location.href = "/"}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
