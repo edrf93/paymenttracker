@@ -137,8 +137,9 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
 export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<'total' | 'monthly'>('total');
   const now = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, '0'));
-  const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
+  const defaultDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [selectedMonth, setSelectedMonth] = useState(String(defaultDate.getMonth() + 1).padStart(2, '0'));
+  const [selectedYear, setSelectedYear] = useState(String(defaultDate.getFullYear()));
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
