@@ -136,12 +136,13 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
 
 export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<'total' | 'monthly'>('total');
-  const [selectedMonth, setSelectedMonth] = useState('01');
-  const [selectedYear, setSelectedYear] = useState('2025');
+  const now = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, '0'));
+  const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
+  const [sortConfig, setSortConfig] = useState<{ key: string; order: 'asc' | 'desc' | null }>({ key: 'cumulativeUnpaid', order: null });
   
   const selectedMonthStr = `${selectedYear}-${selectedMonth}`;
   const selectedMonthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1)
@@ -193,11 +194,54 @@ export default function DashboardPage() {
   });
 
   const sortedClients = [...filteredClients].sort((a, b) => {
-    if (!sortOrder) return 0;
-    const valA = a.status.cumulativeUnpaid;
-    const valB = b.status.cumulativeUnpaid;
-    return sortOrder === 'asc' ? valA - valB : valB - valA;
+    if (!sortConfig.order) return 0;
+    
+    let valA: any;
+    let valB: any;
+
+    switch (sortConfig.key) {
+      case 'company':
+        valA = a.client.companyName.toLowerCase();
+        valB = b.client.companyName.toLowerCase();
+        break;
+      case 'monthAmount':
+        valA = a.status.monthTotal;
+        valB = b.status.monthTotal;
+        break;
+      case 'cumulativeUnpaid':
+        valA = a.status.cumulativeUnpaid;
+        valB = b.status.cumulativeUnpaid;
+        break;
+      case 'threshold':
+        valA = parseFloat(a.client.minimumThreshold);
+        valB = parseFloat(b.client.minimumThreshold);
+        break;
+      case 'status':
+        valA = a.status.statusLabel;
+        valB = b.status.statusLabel;
+        break;
+      default:
+        return 0;
+    }
+
+    if (valA < valB) return sortConfig.order === 'asc' ? -1 : 1;
+    if (valA > valB) return sortConfig.order === 'asc' ? 1 : -1;
+    return 0;
   });
+
+  const handleSort = (key: string) => {
+    setSortConfig(current => ({
+      key,
+      order: current.key === key && current.order === 'desc' ? 'asc' : 'desc'
+    }));
+  };
+
+  const SortIndicator = ({ columnKey }: { columnKey: string }) => (
+    <div className="flex flex-col ml-1">
+      <span className={`text-[10px] leading-none ${sortConfig.key === columnKey && sortConfig.order === 'asc' ? 'text-primary' : 'text-muted-foreground'}`}>▲</span>
+      <span className={`text-[10px] leading-none ${sortConfig.key === columnKey && sortConfig.order === 'desc' ? 'text-primary' : 'text-muted-foreground'}`}>▼</span>
+    </div>
+  );
 
   const totalStats = clients && revenues ? {
     totalClients: clients.length,
@@ -487,10 +531,26 @@ export default function DashboardPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Company</TableHead>
+                <TableHead 
+                  className="cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => handleSort('company')}
+                >
+                  <div className="flex items-center gap-1">
+                    Company
+                    <SortIndicator columnKey="company" />
+                  </div>
+                </TableHead>
                 {viewMode === 'monthly' && (
                   <>
-                    <TableHead className="text-right">{selectedMonthLabel}</TableHead>
+                    <TableHead 
+                      className="text-right cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => handleSort('monthAmount')}
+                    >
+                      <div className="flex items-center justify-end gap-1">
+                        {selectedMonthLabel}
+                        <SortIndicator columnKey="monthAmount" />
+                      </div>
+                    </TableHead>
                     <TableHead>Expected Pay Date</TableHead>
                     <TableHead>Month Status</TableHead>
                     <TableHead>Invoice</TableHead>
@@ -498,19 +558,32 @@ export default function DashboardPage() {
                 )}
                 <TableHead 
                   className="text-right cursor-pointer hover:bg-muted/50 transition-colors"
-                  onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
+                  onClick={() => handleSort('cumulativeUnpaid')}
                   data-testid="column-cumulative-unpaid"
                 >
                   <div className="flex items-center justify-end gap-1">
                     Cumulative Unpaid
-                    <div className="flex flex-col">
-                      <span className={`text-[10px] leading-none ${sortOrder === 'asc' ? 'text-primary' : 'text-muted-foreground'}`}>▲</span>
-                      <span className={`text-[10px] leading-none ${sortOrder === 'desc' ? 'text-primary' : 'text-muted-foreground'}`}>▼</span>
-                    </div>
+                    <SortIndicator columnKey="cumulativeUnpaid" />
                   </div>
                 </TableHead>
-                <TableHead className="text-right">Payment Threshold</TableHead>
-                <TableHead>Payment Status</TableHead>
+                <TableHead 
+                  className="text-right cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => handleSort('threshold')}
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    Payment Threshold
+                    <SortIndicator columnKey="threshold" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => handleSort('status')}
+                >
+                  <div className="flex items-center gap-1">
+                    Payment Status
+                    <SortIndicator columnKey="status" />
+                  </div>
+                </TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
