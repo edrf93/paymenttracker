@@ -278,15 +278,40 @@ export default function ClientDetailPage() {
 
   const uploadInvoiceMutation = useMutation({
     mutationFn: async ({ revenueId, file }: { revenueId: number; file: File }) => {
-      const formData = new FormData();
-      formData.append('invoice', file);
-      const res = await fetch(`/api/revenues/${revenueId}/invoice`, {
+      // Step 1: Request presigned URL from backend
+      const urlRes = await fetch(`/api/revenues/${revenueId}/invoice`, {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type || 'application/octet-stream',
+        }),
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Upload failed');
-      return res.json();
+      if (!urlRes.ok) throw new Error('Failed to get upload URL');
+      const { uploadURL, objectPath } = await urlRes.json();
+
+      // Step 2: Upload file directly to presigned URL
+      const uploadRes = await fetch(uploadURL, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      });
+      if (!uploadRes.ok) throw new Error('Upload to storage failed');
+
+      // Step 3: Confirm upload with backend to save path in database
+      const confirmRes = await fetch(`/api/revenues/${revenueId}/invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: file.name,
+          objectPath,
+        }),
+        credentials: 'include',
+      });
+      if (!confirmRes.ok) throw new Error('Failed to save invoice record');
+      return confirmRes.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/revenues', clientId] });
@@ -327,15 +352,40 @@ export default function ClientDetailPage() {
 
   const uploadAgreementMutation = useMutation({
     mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('agreement', file);
-      const res = await fetch(`/api/clients/${clientId}/agreement`, {
+      // Step 1: Request presigned URL from backend
+      const urlRes = await fetch(`/api/clients/${clientId}/agreement`, {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type || 'application/octet-stream',
+        }),
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Upload failed');
-      return res.json();
+      if (!urlRes.ok) throw new Error('Failed to get upload URL');
+      const { uploadURL, objectPath } = await urlRes.json();
+
+      // Step 2: Upload file directly to presigned URL
+      const uploadRes = await fetch(uploadURL, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      });
+      if (!uploadRes.ok) throw new Error('Upload to storage failed');
+
+      // Step 3: Confirm upload with backend to save path in database
+      const confirmRes = await fetch(`/api/clients/${clientId}/agreement`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: file.name,
+          objectPath,
+        }),
+        credentials: 'include',
+      });
+      if (!confirmRes.ok) throw new Error('Failed to save agreement record');
+      return confirmRes.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/clients', clientId] });

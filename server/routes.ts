@@ -4,39 +4,13 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { setupAuth, isAuthenticated, isAdmin, createUser, getAllUsers, updateUser, resetUserPassword, deleteUser } from "./auth";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
+import { ObjectStorageService, ObjectNotFoundError, registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
-const uploadsDir = path.join(process.cwd(), "uploads", "invoices");
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, uploadsDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, uniqueSuffix + '-' + file.originalname);
-    }
-  }),
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowed.includes(ext)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type'));
-    }
-  }
-});
+const objectStorageService = new ObjectStorageService();
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   setupAuth(app);
+  registerObjectStorageRoutes(app);
 
   // Clients - Protected routes
   app.get(api.clients.list.path, isAuthenticated, async (req, res) => {
@@ -119,20 +93,31 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.status(204).send();
   });
 
-  // Invoice upload
-  app.post(api.invoices.upload.path, isAuthenticated, upload.single('invoice'), async (req, res) => {
+  // Invoice upload - request presigned URL for upload
+  app.post(api.invoices.upload.path, isAuthenticated, async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
       const revenueId = Number(req.params.id);
-      await storage.updateRevenue(revenueId, {
-        invoiceFileName: req.file.originalname,
-        invoiceFilePath: req.file.path,
-        invoiceReceived: true
-      });
-      res.json({ fileName: req.file.originalname, filePath: req.file.path });
+      const { name, size, contentType, objectPath } = req.body;
+      
+      if (objectPath) {
+        // Step 2: Confirm upload - save the objectPath to database
+        await storage.updateRevenue(revenueId, {
+          invoiceFileName: name,
+          invoiceFilePath: objectPath,
+          invoiceReceived: true
+        });
+        res.json({ fileName: name, filePath: objectPath });
+      } else {
+        // Step 1: Generate presigned URL and normalized object path
+        const { uploadURL, objectPath: newObjectPath } = await objectStorageService.getObjectEntityUploadURLWithPath();
+        res.json({
+          uploadURL,
+          objectPath: newObjectPath,
+          metadata: { name, size, contentType }
+        });
+      }
     } catch (err) {
+      console.error("Invoice upload error:", err);
       res.status(400).json({ message: "Upload failed" });
     }
   });
@@ -144,20 +129,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       return res.status(404).json({ message: "Invoice record not found in database" });
     }
     
-    // Normalize path to prevent relative path issues
-    const fullPath = path.isAbsolute(revenue.invoiceFilePath) 
-      ? revenue.invoiceFilePath 
-      : path.join(process.cwd(), revenue.invoiceFilePath);
-
-    if (!fs.existsSync(fullPath)) {
-      console.error(`File not found on disk: ${fullPath}`);
-      return res.status(404).json({ 
-        message: `File not found on server storage. Path: ${revenue.invoiceFilePath}`,
-        error: "ENOENT"
-      });
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(revenue.invoiceFilePath);
+      res.setHeader('Content-Disposition', `attachment; filename="${revenue.invoiceFileName || 'invoice'}"`);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (err) {
+      console.error("Invoice download error:", err);
+      if (err instanceof ObjectNotFoundError) {
+        return res.status(404).json({ message: "Invoice file not found in storage" });
+      }
+      return res.status(500).json({ message: "Failed to download invoice" });
     }
-
-    res.download(fullPath, revenue.invoiceFileName || "invoice");
   });
 
   // Invoice delete
@@ -166,15 +148,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!revenue || !revenue.invoiceFilePath) {
       return res.status(404).json({ message: "Invoice not found" });
     }
-    // Delete the file from disk
-    try {
-      if (fs.existsSync(revenue.invoiceFilePath)) {
-        fs.unlinkSync(revenue.invoiceFilePath);
-      }
-    } catch (err) {
-      console.error("Failed to delete invoice file:", err);
-    }
-    // Update the revenue record
     await storage.updateRevenue(Number(req.params.id), {
       invoiceFileName: null,
       invoiceFilePath: null,
@@ -183,19 +156,30 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.status(204).send();
   });
 
-  // Client Agreement Upload
-  app.post("/api/clients/:id/agreement", isAuthenticated, upload.single('agreement'), async (req, res) => {
+  // Client Agreement Upload - request presigned URL for upload
+  app.post("/api/clients/:id/agreement", isAuthenticated, async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
       const clientId = Number(req.params.id);
-      await storage.updateClient(clientId, {
-        agreementFileName: req.file.originalname,
-        agreementFilePath: req.file.path
-      });
-      res.json({ fileName: req.file.originalname, filePath: req.file.path });
+      const { name, size, contentType, objectPath } = req.body;
+      
+      if (objectPath) {
+        // Step 2: Confirm upload - save the objectPath to database
+        await storage.updateClient(clientId, {
+          agreementFileName: name,
+          agreementFilePath: objectPath
+        });
+        res.json({ fileName: name, filePath: objectPath });
+      } else {
+        // Step 1: Generate presigned URL and normalized object path
+        const { uploadURL, objectPath: newObjectPath } = await objectStorageService.getObjectEntityUploadURLWithPath();
+        res.json({
+          uploadURL,
+          objectPath: newObjectPath,
+          metadata: { name, size, contentType }
+        });
+      }
     } catch (err) {
+      console.error("Agreement upload error:", err);
       res.status(400).json({ message: "Upload failed" });
     }
   });
@@ -207,18 +191,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       return res.status(404).json({ message: "Agreement record not found in database" });
     }
 
-    const fullPath = path.isAbsolute(client.agreementFilePath) 
-      ? client.agreementFilePath 
-      : path.join(process.cwd(), client.agreementFilePath);
-
-    if (!fs.existsSync(fullPath)) {
-      console.error(`Agreement file not found: ${fullPath}`);
-      return res.status(404).json({ 
-        message: `Agreement file not found on server. Path: ${client.agreementFilePath}` 
-      });
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(client.agreementFilePath);
+      res.setHeader('Content-Disposition', `attachment; filename="${client.agreementFileName || 'agreement'}"`);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (err) {
+      console.error("Agreement download error:", err);
+      if (err instanceof ObjectNotFoundError) {
+        return res.status(404).json({ message: "Agreement file not found in storage" });
+      }
+      return res.status(500).json({ message: "Failed to download agreement" });
     }
-
-    res.download(fullPath, client.agreementFileName || "agreement");
   });
 
   // Client Agreement Delete
@@ -226,13 +209,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const client = await storage.getClient(Number(req.params.id));
     if (!client || !client.agreementFilePath) {
       return res.status(404).json({ message: "Agreement not found" });
-    }
-    try {
-      if (fs.existsSync(client.agreementFilePath)) {
-        fs.unlinkSync(client.agreementFilePath);
-      }
-    } catch (err) {
-      console.error("Failed to delete agreement file:", err);
     }
     await storage.updateClient(Number(req.params.id), {
       agreementFileName: null,
