@@ -90,8 +90,11 @@ The `shared/` directory contains:
 - **Password Change**: Users can change their password from the Settings page
 
 ### File Storage
-- Invoice uploads stored locally in `uploads/invoices` directory
+- **Replit Object Storage**: All file uploads (invoices and client agreements) are stored in Replit's persistent Object Storage (GCS-backed)
+- Files persist across restarts and deployments
+- Upload flow uses presigned URLs for direct-to-storage uploads
 - Supports PDF, JPG, PNG, DOC, DOCX formats up to 10MB
+- File paths stored in database as `/objects/uploads/<UUID>` format
 
 ### Key NPM Packages
 - `express` - Web server framework
