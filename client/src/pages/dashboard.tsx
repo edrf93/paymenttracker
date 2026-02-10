@@ -289,9 +289,9 @@ export default function DashboardPage() {
     }).reduce((sum, r) => sum + parseFloat(r.amount), 0),
     totalUnpaidUSD: revenues.filter(r => !r.isPaid && (clients.find(cl => cl.id === r.clientId)?.currency === "USD" || !clients.find(cl => cl.id === r.clientId)?.currency)).reduce((sum, r) => sum + parseFloat(r.amount), 0),
     totalUnpaidEUR: revenues.filter(r => !r.isPaid && clients.find(cl => cl.id === r.clientId)?.currency === "EUR").reduce((sum, r) => sum + parseFloat(r.amount), 0),
-    readyToPay: clientsWithStatus.filter(c => c.status.isReadyToPay).length,
-    readyToPayTotalUSD: clientsWithStatus.filter(c => c.status.isReadyToPay && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + c.status.readyToPayAmount, 0),
-    readyToPayTotalEUR: clientsWithStatus.filter(c => c.status.isReadyToPay && c.client.currency === "EUR").reduce((sum, c) => sum + c.status.readyToPayAmount, 0)
+    readyToPay: clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay").length,
+    readyToPayTotalUSD: clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay" && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + c.status.readyToPayAmount, 0),
+    readyToPayTotalEUR: clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay" && c.client.currency === "EUR").reduce((sum, c) => sum + c.status.readyToPayAmount, 0)
   } : null;
 
   const monthlyStats = viewMode === 'monthly' && clients && revenues ? {
@@ -302,7 +302,7 @@ export default function DashboardPage() {
     monthPaidEUR: clientsWithStatus.filter(c => c.client.currency === "EUR").reduce((sum, c) => sum + c.status.monthPaid, 0),
     monthUnpaidUSD: clientsWithStatus.filter(c => c.client.currency === "USD" || !c.client.currency).reduce((sum, c) => sum + c.status.monthUnpaid, 0),
     monthUnpaidEUR: clientsWithStatus.filter(c => c.client.currency === "EUR").reduce((sum, c) => sum + c.status.monthUnpaid, 0),
-    readyToPay: clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData).length
+    readyToPay: clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay" && c.status.hasMonthData).length
   } : null;
 
   if (isLoading) {
@@ -488,10 +488,10 @@ export default function DashboardPage() {
             <CardContent className="space-y-1">
               <div className="text-2xl font-bold text-green-600" data-testid="text-month-ready">{monthlyStats?.readyToPay}</div>
               <p className="text-xs text-muted-foreground">
-                ${monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'} total USD
+                ${monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay" && c.status.hasMonthData && (c.client.currency === "USD" || !c.client.currency)).reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'} total USD
               </p>
               <p className="text-xs text-muted-foreground">
-                €{monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.isReadyToPay && c.status.hasMonthData && c.client.currency === "EUR").reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'} total EUR
+                €{monthlyStats && clients && revenues ? clientsWithStatus.filter(c => c.status.statusLabel === "Ready to Pay" && c.status.hasMonthData && c.client.currency === "EUR").reduce((sum, c) => sum + (c.status.readyToPayAmount || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'} total EUR
               </p>
             </CardContent>
           </Card>
@@ -700,13 +700,13 @@ export default function DashboardPage() {
                     {client.currency === "EUR" ? "€" : "$"}{parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
-                    {status.isReadyToPay ? (
+                    {status.statusLabel === "Ready to Pay" ? (
                       <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
                         Ready to Pay
                       </Badge>
                     ) : status.statusLabel === "Threshold Met" ? (
                       <Badge variant="secondary">Threshold Met</Badge>
-                    ) : status.cumulativeUnpaid > 0 ? (
+                    ) : status.statusLabel === "Accumulating" ? (
                       <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100">
                         Accumulating
                       </Badge>

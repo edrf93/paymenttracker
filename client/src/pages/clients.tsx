@@ -143,8 +143,7 @@ export default function ClientsPage() {
         return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
       });
       const eligibleTotal = allEligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
-      const isReady = eligibleTotal >= parseFloat(client.minimumThreshold) && 
-                      monthRevenues.some(r => !r.isPaid && r.invoiceReceived && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
+      const isReady = eligibleTotal >= parseFloat(client.minimumThreshold) && allEligibleRevenues.length > 0;
       
       // Month-specific overdue: check if selected month has unpaid + term elapsed + threshold met
       const monthTermElapsed = isPaymentTermElapsed(selectedMonthStr, client.paymentTermDays || 30);
