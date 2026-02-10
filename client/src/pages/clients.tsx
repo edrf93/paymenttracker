@@ -129,6 +129,7 @@ export default function ClientsPage() {
     });
     
     if (hasMonthFilter && selectedMonthStr) {
+      // MONTHLY VIEW: status based only on that specific month's conditions
       const monthRevenues = clientRevenues.filter(r => r.month === selectedMonthStr);
       if (monthRevenues.length === 0) return { hasRevenue: false, isPaid: false, isReady: false, hasInvoice: false, isOverdue: false };
       
@@ -137,16 +138,13 @@ export default function ClientsPage() {
       const allMonthHaveInvoice = monthRevenues.every(r => r.invoiceReceived);
       const anyMonthMissingInvoice = monthRevenues.some(r => !r.invoiceReceived);
       
-      const allUnpaidRevenues = clientRevenues.filter(r => !r.isPaid);
-      const allEligibleRevenues = allUnpaidRevenues.filter(r => {
-        if (!r.invoiceReceived) return false;
-        return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
-      });
-      const eligibleTotal = allEligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
-      const isReady = eligibleTotal >= parseFloat(client.minimumThreshold) && allEligibleRevenues.length > 0;
-      
-      // Month-specific overdue: check if selected month has unpaid + term elapsed + threshold met
+      // Month-specific: only this month's unpaid amount vs threshold
+      const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
       const monthTermElapsed = isPaymentTermElapsed(selectedMonthStr, client.paymentTermDays || 30);
+      const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived);
+      const monthThresholdMet = monthUnpaidAmount >= threshold;
+      const isReady = monthHasInvoice && monthTermElapsed && monthThresholdMet;
+      
       const monthOverdue = anyMonthUnpaid && monthTermElapsed && unpaidBalance >= threshold;
       
       return { 
@@ -160,13 +158,14 @@ export default function ClientsPage() {
       };
     }
     
+    // TOTAL VIEW: if any month is ready to pay, show ready
     const unpaidRevenues = clientRevenues.filter(r => !r.isPaid);
     const eligibleRevenues = unpaidRevenues.filter(r => {
       if (!r.invoiceReceived) return false;
       return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
     });
     const eligibleTotal = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
-    const isReady = eligibleTotal >= parseFloat(client.minimumThreshold);
+    const isReady = eligibleRevenues.length > 0 && eligibleTotal >= threshold;
     const hasAnyInvoice = clientRevenues.some(r => r.invoiceReceived);
     const anyMissingInvoice = clientRevenues.some(r => !r.invoiceReceived);
     

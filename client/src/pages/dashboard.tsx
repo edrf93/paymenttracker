@@ -73,33 +73,36 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
   
   const eligibleAmount = eligibleRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
   const thresholdMetByEligible = eligibleAmount >= threshold;
-  const thresholdMetByEligibleTotal = unpaidBalance >= threshold;
   const isReadyToPay = eligibleRevenues.length > 0 && thresholdMetByEligible;
 
-  let statusLabel = "No Balance";
-  if (isReadyToPay) statusLabel = "Ready to Pay";
-  else if (thresholdMetByEligible || thresholdMetByEligibleTotal) statusLabel = "Threshold Met";
-  else if (unpaidBalance > 0) statusLabel = "Accumulating";
-
   if (selectedMonth) {
+    // MONTHLY VIEW: status based only on that specific month's conditions
     const monthRevenues = clientRevenues.filter(r => r.month === selectedMonth);
     const monthTotal = monthRevenues.reduce((sum, r) => sum + parseFloat(r.amount), 0);
     const monthPaid = monthRevenues.filter(r => r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
     const monthUnpaid = monthTotal - monthPaid;
     const hasMonthData = monthRevenues.length > 0;
     const allMonthPaid = monthRevenues.length > 0 && monthRevenues.every(r => r.isPaid);
-    
-    // Check if ALL month revenues have invoices
     const monthInvoicesReceived = monthRevenues.length > 0 && monthRevenues.every(r => r.invoiceReceived && r.invoiceFilePath);
 
-    const hasMonthEligible = monthRevenues.some(r => {
-      if (r.isPaid || !(r.invoiceReceived && r.invoiceFilePath)) return false;
-      return isPaymentTermElapsed(r.month, client.paymentTermDays || 30);
-    });
-    const monthReadyToPay = hasMonthEligible && thresholdMetByEligible;
+    // Month-specific status: only look at this month's revenue
+    const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
+    const monthTermElapsed = isPaymentTermElapsed(selectedMonth, client.paymentTermDays || 30);
+    const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived && r.invoiceFilePath);
+    const monthThresholdMet = monthUnpaidAmount >= threshold;
+
+    let monthStatusLabel = "No Balance";
+    if (allMonthPaid) {
+      monthStatusLabel = "Paid";
+    } else if (monthHasInvoice && monthTermElapsed && monthThresholdMet) {
+      monthStatusLabel = "Ready to Pay";
+    } else if (monthThresholdMet) {
+      monthStatusLabel = "Threshold Met";
+    } else if (monthUnpaidAmount > 0) {
+      monthStatusLabel = "Accumulating";
+    }
 
     // Month-specific overdue: term elapsed for selected month + threshold met + unpaid in that month
-    const monthTermElapsed = isPaymentTermElapsed(selectedMonth, client.paymentTermDays || 30);
     const hasMonthOverdue = monthRevenues.some(r => !r.isPaid) && monthTermElapsed && unpaidBalance >= threshold;
 
     return {
@@ -107,23 +110,29 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       monthPaid,
       monthUnpaid,
       cumulativeUnpaid: unpaidBalance,
-      thresholdMet: thresholdMetByEligibleTotal,
-      isReadyToPay: monthReadyToPay,
+      thresholdMet: monthThresholdMet,
+      isReadyToPay: monthHasInvoice && monthTermElapsed && monthThresholdMet,
       readyToPayAmount: eligibleAmount,
       hasOverdue: hasMonthOverdue,
       hasMonthData,
       allMonthPaid,
       monthInvoicesReceived,
-      statusLabel
+      statusLabel: monthStatusLabel
     };
   }
+
+  // TOTAL VIEW: if any month is ready to pay, show "Ready to Pay"
+  let statusLabel = "No Balance";
+  if (isReadyToPay) statusLabel = "Ready to Pay";
+  else if (unpaidBalance >= threshold) statusLabel = "Threshold Met";
+  else if (unpaidBalance > 0) statusLabel = "Accumulating";
 
   return {
     monthTotal: 0,
     monthPaid: 0,
     monthUnpaid: 0,
     cumulativeUnpaid: unpaidBalance,
-    thresholdMet: thresholdMetByEligibleTotal,
+    thresholdMet: unpaidBalance >= threshold,
     isReadyToPay,
     readyToPayAmount: eligibleAmount,
     hasOverdue,
@@ -543,6 +552,7 @@ export default function DashboardPage() {
                       <SelectItem value="Ready to Pay">Ready to Pay</SelectItem>
                       <SelectItem value="Threshold Met">Threshold Met</SelectItem>
                       <SelectItem value="Accumulating">Accumulating</SelectItem>
+                      <SelectItem value="Paid">Paid</SelectItem>
                       <SelectItem value="No Balance">No Balance</SelectItem>
                     </SelectContent>
                   </Select>
@@ -709,6 +719,10 @@ export default function DashboardPage() {
                     ) : status.statusLabel === "Accumulating" ? (
                       <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100">
                         Accumulating
+                      </Badge>
+                    ) : status.statusLabel === "Paid" ? (
+                      <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
+                        Paid
                       </Badge>
                     ) : (
                       <Badge variant="outline">No Balance</Badge>

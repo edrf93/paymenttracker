@@ -55,14 +55,20 @@ The server uses a storage abstraction layer (`IStorage` interface) for database 
 - **Revenues**: Monthly revenue entries per client with invoice tracking and payment status
 
 ### Payment Status Logic
+- **Payment Status Labels** (per month):
+  - **Paid**: All revenues for that month are paid
+  - **Ready to Pay**: Invoice received + payment term elapsed + month's unpaid amount >= threshold
+  - **Threshold Met**: Month's unpaid amount >= threshold (but invoice or term not yet met)
+  - **Accumulating**: Month's unpaid amount is below the threshold
+  - **No Balance**: No unpaid balance
+- **View Behavior**:
+  - **Monthly view**: Status is determined only by that specific month's own conditions (that month's unpaid amount vs threshold, that month's invoice status, that month's term)
+  - **Total view**: If ANY month across all revenues is "Ready to Pay", client shows "Ready to Pay". Otherwise uses cumulative unpaid balance vs threshold.
 - **Overdue Definition**: A payment is considered overdue when ALL of the following are true:
   1. Payment term has elapsed (calculated from month-end + payment term days)
   2. Cumulative unpaid balance meets or exceeds minimum threshold
   3. The revenue is still unpaid
   - Invoice receipt status does NOT affect overdue determination
-- **View Behavior**:
-  - Total view (Dashboard/Clients): Shows overdue if client has ANY overdue revenue
-  - Monthly view: Shows overdue only if selected month has overdue revenues
 - **UI Indicators**: Red dot next to client name, red highlighted dates in revenue history, "Overdue Only" filter option
 
 ### Shared Code
