@@ -138,12 +138,11 @@ export default function ClientsPage() {
       const allMonthHaveInvoice = monthRevenues.every(r => r.invoiceReceived);
       const anyMonthMissingInvoice = monthRevenues.some(r => !r.invoiceReceived);
       
-      // Month-specific: only this month's unpaid amount vs threshold
       const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
       const monthTermElapsed = isPaymentTermElapsed(selectedMonthStr, client.paymentTermDays || 30);
       const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived);
-      const monthThresholdMet = monthUnpaidAmount >= threshold;
-      const isReady = monthHasInvoice && monthTermElapsed && monthThresholdMet;
+      const cumulativeThresholdMet = unpaidBalance >= threshold;
+      const isReady = monthHasInvoice && monthTermElapsed && cumulativeThresholdMet;
       
       const monthOverdue = anyMonthUnpaid && monthTermElapsed && unpaidBalance >= threshold;
       

@@ -85,24 +85,22 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     const allMonthPaid = monthRevenues.length > 0 && monthRevenues.every(r => r.isPaid);
     const monthInvoicesReceived = monthRevenues.length > 0 && monthRevenues.every(r => r.invoiceReceived && r.invoiceFilePath);
 
-    // Month-specific status: only look at this month's revenue
     const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
     const monthTermElapsed = isPaymentTermElapsed(selectedMonth, client.paymentTermDays || 30);
     const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived && r.invoiceFilePath);
-    const monthThresholdMet = monthUnpaidAmount >= threshold;
+    const cumulativeThresholdMet = unpaidBalance >= threshold;
 
     let monthStatusLabel = "No Balance";
     if (allMonthPaid) {
       monthStatusLabel = "Paid";
-    } else if (monthHasInvoice && monthTermElapsed && monthThresholdMet) {
+    } else if (monthHasInvoice && monthTermElapsed && cumulativeThresholdMet) {
       monthStatusLabel = "Ready to Pay";
-    } else if (monthThresholdMet) {
+    } else if (cumulativeThresholdMet) {
       monthStatusLabel = "Threshold Met";
     } else if (monthUnpaidAmount > 0) {
       monthStatusLabel = "Accumulating";
     }
 
-    // Month-specific overdue: term elapsed for selected month + threshold met + unpaid in that month
     const hasMonthOverdue = monthRevenues.some(r => !r.isPaid) && monthTermElapsed && unpaidBalance >= threshold;
 
     return {
@@ -110,8 +108,8 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       monthPaid,
       monthUnpaid,
       cumulativeUnpaid: unpaidBalance,
-      thresholdMet: monthThresholdMet,
-      isReadyToPay: monthHasInvoice && monthTermElapsed && monthThresholdMet,
+      thresholdMet: cumulativeThresholdMet,
+      isReadyToPay: monthHasInvoice && monthTermElapsed && cumulativeThresholdMet,
       readyToPayAmount: eligibleAmount,
       hasOverdue: hasMonthOverdue,
       hasMonthData,

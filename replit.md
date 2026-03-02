@@ -62,7 +62,7 @@ The server uses a storage abstraction layer (`IStorage` interface) for database 
   - **Accumulating**: Month's unpaid amount is below the threshold
   - **No Balance**: No unpaid balance
 - **View Behavior**:
-  - **Monthly view**: Status is determined only by that specific month's own conditions (that month's unpaid amount vs threshold, that month's invoice status, that month's term)
+  - **Monthly view**: Status uses cumulative unpaid balance (across all months) vs threshold to determine if threshold is met; invoice and term checks are month-specific
   - **Total view**: If ANY month across all revenues is "Ready to Pay", client shows "Ready to Pay". Otherwise uses cumulative unpaid balance vs threshold.
 - **Overdue Definition**: A payment is considered overdue when ALL of the following are true:
   1. Payment term has elapsed (calculated from month-end + payment term days)
