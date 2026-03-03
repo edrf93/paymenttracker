@@ -484,16 +484,25 @@ export default function ClientDetailPage() {
   const hasInvoicesMissing = unpaidRevenues.some(r => !hasInvoice(r) && isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
   
   const getPaymentStatusDisplay = () => {
-    if (!cumulativeThresholdMet) {
-      return { label: "Below Threshold", color: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" };
+    const threshold = parseFloat(client.minimumThreshold);
+    if (unpaidTotal <= 0) {
+      return { label: "No Balance", color: "bg-gray-100 text-gray-800 hover:bg-gray-100" };
     }
-    if (thresholdMet) {
+    if (unpaidTotal < threshold) {
+      return { label: "Accumulating", color: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" };
+    }
+    if (eligibleTotal >= threshold) {
       return { label: "Ready to Pay", color: "bg-green-100 text-green-800 hover:bg-green-100" };
     }
-    if (hasInvoicesMissing) {
-      return { label: "Threshold Met - Awaiting Invoice", color: "bg-orange-100 text-orange-800 hover:bg-orange-100" };
-    }
-    return { label: "Threshold Met - Pending Term", color: "bg-blue-100 text-blue-800 hover:bg-blue-100" };
+    // Threshold met by cumulative but eligible amount is not enough
+    const reasons: string[] = [];
+    const hasAnyTermNotElapsed = unpaidRevenues.some(r => !isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
+    const hasAnyMissingInvoice = unpaidRevenues.some(r => !hasInvoice(r));
+    if (hasAnyMissingInvoice) reasons.push("Pending Invoice");
+    if (hasAnyTermNotElapsed) reasons.push("Pending Term");
+    if (eligibleTotal > 0 && eligibleTotal < threshold) reasons.push("Eligible Below Threshold");
+    const reasonStr = reasons.length > 0 ? ` - ${reasons.join(" · ")}` : "";
+    return { label: `Threshold Met${reasonStr}`, color: "bg-blue-100 text-blue-800 hover:bg-blue-100" };
   };
   
   const paymentStatus = getPaymentStatusDisplay();
@@ -614,7 +623,7 @@ export default function ClientDetailPage() {
               <p className="text-sm text-muted-foreground">Payment Threshold: {parseFloat(client.minimumThreshold).toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
               <div className="mt-4 pt-4 border-t">
                 <p className="text-sm font-medium">Total Unpaid: {unpaidTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
-                <p className="text-sm font-medium">Eligible for Payment: {eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"}</p>
+                <p className="text-sm text-muted-foreground">Eligible Amount: {eligibleTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {client.currency === "EUR" ? "€" : "$"} {eligibleTotal >= parseFloat(client.minimumThreshold) ? "" : eligibleTotal > 0 ? "(below threshold)" : ""}</p>
                 <div className="mt-2">
                   <Badge variant="secondary" className={paymentStatus.color}>
                     {paymentStatus.label}
