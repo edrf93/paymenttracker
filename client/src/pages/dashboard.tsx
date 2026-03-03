@@ -88,7 +88,11 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
     const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
     const monthTermElapsed = isPaymentTermElapsed(selectedMonth, client.paymentTermDays || 30);
     const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived && r.invoiceFilePath);
-    const cumulativeThresholdMet = unpaidBalance >= threshold;
+    // Cumulative unpaid only counts selected month and earlier (not future months)
+    const cumulativeUpToMonth = unpaidRevenues
+      .filter(r => r.month <= selectedMonth)
+      .reduce((sum, r) => sum + parseFloat(r.amount), 0);
+    const cumulativeThresholdMet = cumulativeUpToMonth >= threshold;
 
     let monthStatusLabel = "No Balance";
     let statusReason = "";
@@ -106,13 +110,13 @@ function getClientPaymentStatus(client: Client, revenues: Revenue[], selectedMon
       monthStatusLabel = "Accumulating";
     }
 
-    const hasMonthOverdue = monthRevenues.some(r => !r.isPaid) && monthTermElapsed && unpaidBalance >= threshold;
+    const hasMonthOverdue = monthRevenues.some(r => !r.isPaid) && monthTermElapsed && cumulativeUpToMonth >= threshold;
 
     return {
       monthTotal,
       monthPaid,
       monthUnpaid,
-      cumulativeUnpaid: unpaidBalance,
+      cumulativeUnpaid: cumulativeUpToMonth,
       thresholdMet: cumulativeThresholdMet,
       isReadyToPay: monthHasInvoice && monthTermElapsed && cumulativeThresholdMet,
       readyToPayAmount: eligibleAmount,

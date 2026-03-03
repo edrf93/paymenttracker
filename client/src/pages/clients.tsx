@@ -141,10 +141,14 @@ export default function ClientsPage() {
       const monthUnpaidAmount = monthRevenues.filter(r => !r.isPaid).reduce((sum, r) => sum + parseFloat(r.amount), 0);
       const monthTermElapsed = isPaymentTermElapsed(selectedMonthStr, client.paymentTermDays || 30);
       const monthHasInvoice = monthRevenues.some(r => !r.isPaid && r.invoiceReceived);
-      const cumulativeThresholdMet = unpaidBalance >= threshold;
+      // Cumulative unpaid only counts selected month and earlier (not future months)
+      const cumulativeUpToMonth = unpaidRevenuesTotal
+        .filter(r => r.month <= selectedMonthStr)
+        .reduce((sum, r) => sum + parseFloat(r.amount), 0);
+      const cumulativeThresholdMet = cumulativeUpToMonth >= threshold;
       const isReady = monthHasInvoice && monthTermElapsed && cumulativeThresholdMet;
       
-      const monthOverdue = anyMonthUnpaid && monthTermElapsed && unpaidBalance >= threshold;
+      const monthOverdue = anyMonthUnpaid && monthTermElapsed && cumulativeUpToMonth >= threshold;
       
       return { 
         hasRevenue: true, 
