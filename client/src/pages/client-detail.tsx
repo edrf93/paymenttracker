@@ -486,22 +486,22 @@ export default function ClientDetailPage() {
   const getPaymentStatusDisplay = () => {
     const threshold = parseFloat(client.minimumThreshold);
     if (unpaidTotal <= 0) {
-      return { label: "No Balance", reason: "", color: "bg-gray-100 text-gray-800 hover:bg-gray-100" };
+      return { label: "No Balance", reasons: [] as string[], color: "bg-gray-100 text-gray-800 hover:bg-gray-100" };
     }
     if (unpaidTotal < threshold) {
-      return { label: "Accumulating", reason: "", color: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" };
+      return { label: "Accumulating", reasons: [] as string[], color: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" };
     }
     if (eligibleTotal >= threshold) {
-      return { label: "Ready to Pay", reason: "", color: "bg-green-100 text-green-800 hover:bg-green-100" };
+      return { label: "Ready to Pay", reasons: [] as string[], color: "bg-green-100 text-green-800 hover:bg-green-100" };
     }
     // Threshold met by cumulative but eligible amount is not enough
     const reasons: string[] = [];
     const hasAnyTermNotElapsed = unpaidRevenues.some(r => !isPaymentTermElapsed(r.month, client.paymentTermDays || 30));
     const hasAnyMissingInvoice = unpaidRevenues.some(r => !hasInvoice(r));
-    if (hasAnyMissingInvoice) reasons.push("Invoice");
-    if (hasAnyTermNotElapsed) reasons.push("Term");
-    if (eligibleTotal > 0 && eligibleTotal < threshold) reasons.push("Eligible < Threshold");
-    return { label: "Threshold Met", reason: reasons.join(" · "), color: "bg-blue-100 text-blue-800 hover:bg-blue-100" };
+    if (hasAnyMissingInvoice) reasons.push("Pending Invoice");
+    if (hasAnyTermNotElapsed) reasons.push("Pending Term");
+    if (eligibleTotal > 0 && eligibleTotal < threshold) reasons.push("Eligible Below Threshold");
+    return { label: "Threshold Met", reasons, color: "bg-blue-100 text-blue-800 hover:bg-blue-100" };
   };
   
   const paymentStatus = getPaymentStatusDisplay();
@@ -627,8 +627,12 @@ export default function ClientDetailPage() {
                   <Badge variant="secondary" className={paymentStatus.color}>
                     {paymentStatus.label}
                   </Badge>
-                  {paymentStatus.reason && (
-                    <span className="text-xs text-muted-foreground">{paymentStatus.reason}</span>
+                  {paymentStatus.reasons.length > 0 && (
+                    <div className="flex flex-col">
+                      {paymentStatus.reasons.map((reason, i) => (
+                        <span key={i} className="text-xs text-muted-foreground">• {reason}</span>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
